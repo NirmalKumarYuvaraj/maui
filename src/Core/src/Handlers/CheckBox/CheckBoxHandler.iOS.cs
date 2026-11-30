@@ -39,10 +39,12 @@ namespace Microsoft.Maui.Handlers
 			handler.PlatformView?.UpdateForeground(check);
 		}
 
-		public override Size GetDesiredSize(double widthConstraint, double heightConstraint)
-		{
-			var size = base.GetDesiredSize(widthConstraint, heightConstraint);
+		public override Size GetDesiredSize(double widthConstraint, double heightConstraint) =>
+			ApplyMinimumSize(base.GetDesiredSize(widthConstraint, heightConstraint), widthConstraint, heightConstraint, MinimumSize);
 
+		// Shared by CheckBoxHandler and TriStateCheckboxHandler.
+		internal static Size ApplyMinimumSize(Size size, double widthConstraint, double heightConstraint, double minimumSize)
+		{
 			var set = false;
 
 			var width = widthConstraint;
@@ -52,7 +54,7 @@ namespace Microsoft.Maui.Handlers
 			{
 				if (widthConstraint <= 0 || double.IsInfinity(widthConstraint))
 				{
-					width = MinimumSize;
+					width = minimumSize;
 					set = true;
 				}
 			}
@@ -61,7 +63,7 @@ namespace Microsoft.Maui.Handlers
 			{
 				if (heightConstraint <= 0 || double.IsInfinity(heightConstraint))
 				{
-					height = MinimumSize;
+					height = minimumSize;
 					set = true;
 				}
 			}

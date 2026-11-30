@@ -15,7 +15,8 @@ namespace Microsoft.Maui.Handlers
 			return checkBox;
 		}
 
-		static void AdjustCheckBoxForNoText(CheckBox checkBox)
+		// Shared by CheckBoxHandler and TriStateCheckboxHandler.
+		internal static void AdjustCheckBoxForNoText(CheckBox checkBox)
 		{
 			checkBox.MinWidth = 0;
 			checkBox.MinHeight = 0;

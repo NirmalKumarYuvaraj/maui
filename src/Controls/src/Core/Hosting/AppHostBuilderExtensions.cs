@@ -132,6 +132,7 @@ public static partial class AppHostBuilderExtensions
 		handlersCollection.AddHandler<IContentButton>(static _ => new ContentButtonHandler());
 		handlersCollection.AddHandler<ContentButton>(static _ => new ContentButtonHandler());
 		handlersCollection.AddHandler<CheckBox>(static _ => new CheckBoxHandler());
+		handlersCollection.AddHandler<TriStateCheckbox>(static _ => new TriStateCheckboxHandler());
 		handlersCollection.AddHandler<GraphicsView>(static _ => new GraphicsViewHandler());
 		handlersCollection.AddHandler<Layout>(static _ => new LayoutHandler());
 		handlersCollection.AddHandler<ScrollView>(static _ => new ScrollViewHandler());

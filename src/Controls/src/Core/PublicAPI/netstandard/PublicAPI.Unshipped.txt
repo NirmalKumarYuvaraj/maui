@@ -379,3 +379,33 @@ Microsoft.Maui.Controls.Internals.TypedBindingListeners.Listen(object? part, str
 Microsoft.Maui.Controls.Internals.TypedBindingListeners.TypedBindingListeners() -> void
 Microsoft.Maui.Controls.Internals.TypedBindingSubscriber<TSource>
 virtual Microsoft.Maui.Controls.Internals.TypedBindingSubscriber<TSource>.Invoke(TSource source, ref Microsoft.Maui.Controls.Internals.TypedBindingListeners listeners) -> void
+Microsoft.Maui.Controls.TriStateCheckbox
+Microsoft.Maui.Controls.TriStateCheckbox.CheckColor.get -> Microsoft.Maui.Graphics.Color?
+Microsoft.Maui.Controls.TriStateCheckbox.CheckColor.set -> void
+static readonly Microsoft.Maui.Controls.TriStateCheckbox.CheckColorProperty -> Microsoft.Maui.Controls.BindableProperty!
+Microsoft.Maui.Controls.TriStateCheckbox.CheckedChanged -> System.EventHandler<Microsoft.Maui.Controls.TriStateCheckedChangedEventArgs!>?
+Microsoft.Maui.Controls.TriStateCheckbox.Color.get -> Microsoft.Maui.Graphics.Color?
+Microsoft.Maui.Controls.TriStateCheckbox.Color.set -> void
+Microsoft.Maui.Controls.TriStateCheckbox.Command.get -> System.Windows.Input.ICommand?
+Microsoft.Maui.Controls.TriStateCheckbox.Command.set -> void
+Microsoft.Maui.Controls.TriStateCheckbox.CommandParameter.get -> object?
+Microsoft.Maui.Controls.TriStateCheckbox.CommandParameter.set -> void
+Microsoft.Maui.Controls.TriStateCheckbox.Foreground.get -> Microsoft.Maui.Graphics.Paint?
+Microsoft.Maui.Controls.TriStateCheckbox.IsChecked.get -> bool?
+Microsoft.Maui.Controls.TriStateCheckbox.IsChecked.set -> void
+Microsoft.Maui.Controls.TriStateCheckbox.TriState.get -> bool
+Microsoft.Maui.Controls.TriStateCheckbox.TriState.set -> void
+Microsoft.Maui.Controls.TriStateCheckbox.Toggle() -> void
+Microsoft.Maui.Controls.TriStateCheckbox.TriStateCheckbox() -> void
+Microsoft.Maui.Controls.TriStateCheckedChangedEventArgs
+Microsoft.Maui.Controls.TriStateCheckedChangedEventArgs.TriStateCheckedChangedEventArgs(bool? value) -> void
+Microsoft.Maui.Controls.TriStateCheckedChangedEventArgs.Value.get -> bool?
+const Microsoft.Maui.Controls.TriStateCheckbox.IsCheckedVisualState = "IsChecked" -> string!
+const Microsoft.Maui.Controls.TriStateCheckbox.IsIndeterminateVisualState = "IsIndeterminate" -> string!
+override Microsoft.Maui.Controls.TriStateCheckbox.ChangeVisualState() -> void
+override Microsoft.Maui.Controls.TriStateCheckbox.IsEnabledCore.get -> bool
+static readonly Microsoft.Maui.Controls.TriStateCheckbox.ColorProperty -> Microsoft.Maui.Controls.BindableProperty!
+static readonly Microsoft.Maui.Controls.TriStateCheckbox.CommandParameterProperty -> Microsoft.Maui.Controls.BindableProperty!
+static readonly Microsoft.Maui.Controls.TriStateCheckbox.CommandProperty -> Microsoft.Maui.Controls.BindableProperty!
+static readonly Microsoft.Maui.Controls.TriStateCheckbox.IsCheckedProperty -> Microsoft.Maui.Controls.BindableProperty!
+static readonly Microsoft.Maui.Controls.TriStateCheckbox.TriStateProperty -> Microsoft.Maui.Controls.BindableProperty!
