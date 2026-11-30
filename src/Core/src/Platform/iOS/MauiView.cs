@@ -44,6 +44,9 @@ namespace Microsoft.Maui.Platform
 		/// </summary>
 		double _lastMeasureWidth = double.NaN;
 
+		double _previousMeasureHeight = double.NaN;
+		double _previousMeasureWidth = double.NaN;
+
 		/// <summary>
 		/// Cached measured cross-platform size from the last measure operation tight to <see cref="_lastMeasureWidth"/> and <see cref="_lastMeasureHeight"/>.
 		/// Used to avoid redundant measure calls when constraints haven't changed.
@@ -582,6 +585,8 @@ namespace Microsoft.Maui.Platform
 			_lastMeasureWidth = widthConstraint;
 			_lastMeasureHeight = heightConstraint;
 			_lastMeasuredSize = measuredSize;
+			_previousMeasureWidth = widthConstraint;
+			_previousMeasureHeight = heightConstraint;
 		}
 
 		/// <summary>
@@ -755,6 +760,13 @@ namespace Microsoft.Maui.Platform
 			{
 				var crossPlatformSize = CrossPlatformMeasure(widthConstraint, heightConstraint);
 				CacheMeasureConstraints(widthConstraint, heightConstraint, crossPlatformSize);
+			}
+			else if (!HasBeenMeasured() && this.IsFinalMeasureHandledBySuperView()
+				&& !double.IsNaN(_previousMeasureWidth) && !double.IsNaN(_previousMeasureHeight))
+			{
+				// A descendant may invalidate measure after its parent has measured but before this layout pass.
+				var crossPlatformSize = CrossPlatformMeasure(_previousMeasureWidth, _previousMeasureHeight);
+				CacheMeasureConstraints(_previousMeasureWidth, _previousMeasureHeight, crossPlatformSize);
 			}
 
 			CrossPlatformArrange(bounds);
