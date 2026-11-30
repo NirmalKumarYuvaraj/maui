@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>$(_MauiDotNetTfm)-android</TargetFramework>
+    <SupportedOSPlatformVersion>24.0</SupportedOSPlatformVersion>
+    <OutputType>Exe</OutputType>
+    <SingleProject>true</SingleProject>
+    <IsPackable>false</IsPackable>
+    <Nullable>enable</Nullable>
+    <ApplicationTitle>MAUI Startup Probe</ApplicationTitle>
+    <ApplicationId>com.microsoft.maui.startupprobe</ApplicationId>
+    <ApplicationVersion>1</ApplicationVersion>
+    <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+    <AndroidPackageFormats>apk</AndroidPackageFormats>
+    <EmbedAssembliesIntoApk>true</EmbedAssembliesIntoApk>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Core\src\Core.csproj" />
+    <ProjectReference Include="..\..\src\Core\Controls.Core.csproj" />
+    <ProjectReference Include="..\..\src\Xaml\Controls.Xaml.csproj" />
+    <AssemblyMetadata Include="MauiStartupProbeBuildId" Value="$(MauiStartupProbeBuildId)" />
+  </ItemGroup>
+
+  <Import Project="$(MauiSrcDirectory)Maui.InTree.props" Condition="'$(UseMaui)' != 'true'" />
+
+  <Target Name="VerifyStartupProbeBuild" BeforeTargets="PrepareForBuild">
+    <Error Condition="'$(UseMaui)' == 'true' or '$(UseWorkload)' == 'true'"
+           Text="The startup probe must reference MAUI projects from this checkout, not a MAUI workload." />
+    <Error Condition="'$(EmbedAssembliesIntoApk)' != 'true'"
+           Text="The startup probe must package its managed assemblies in the APK." />
+  </Target>
+</Project>

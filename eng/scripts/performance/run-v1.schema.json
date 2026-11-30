@@ -1,0 +1,229 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MAUI Android startup run v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "id", "scenario", "scenarioVersion", "startedUtc", "endedUtc", "startedMonotonicNs", "endedMonotonicNs", "hostClockId", "options", "build", "device", "collector", "runtime", "conditions", "policy", "setup", "metricDefinitions", "iterations", "summaries"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "id": { "$ref": "#/$defs/id" },
+    "scenario": { "const": "android-minimal-startup" },
+    "scenarioVersion": { "const": 1 },
+    "startedUtc": { "type": "string", "format": "date-time" },
+    "endedUtc": { "$ref": "#/$defs/dateOrNull" },
+    "startedMonotonicNs": { "$ref": "#/$defs/count" },
+    "endedMonotonicNs": { "$ref": "#/$defs/countOrNull" },
+    "hostClockId": { "$ref": "#/$defs/hashOrNull" },
+    "options": {
+      "type": "object", "additionalProperties": false,
+      "required": ["iterations", "warmups", "checkpointDelayMs", "betweenAttemptsMs", "attemptTimeoutSeconds", "launchState"],
+      "properties": {
+        "iterations": { "type": "integer", "minimum": 1, "maximum": 200 },
+        "warmups": { "type": "integer", "minimum": 0, "maximum": 20 },
+        "checkpointDelayMs": { "type": "integer", "minimum": 250, "maximum": 5000 },
+        "betweenAttemptsMs": { "type": "integer", "minimum": 0, "maximum": 60000 },
+        "attemptTimeoutSeconds": { "type": "integer", "minimum": 65, "maximum": 300 },
+        "launchState": { "const": "cold-process; OS and app caches not reset" }
+      }
+    },
+    "build": { "$ref": "#/$defs/build" },
+    "device": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "kind", "model", "abi", "apiLevel", "fingerprint", "display"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9._-]{1,64}$" },
+        "kind": { "enum": ["physical", "emulator"] },
+        "model": { "$ref": "#/$defs/textOrNull" },
+        "abi": { "$ref": "#/$defs/textOrNull" },
+        "apiLevel": { "type": ["integer", "null"], "minimum": 1 },
+        "fingerprint": { "$ref": "#/$defs/textOrNull" },
+        "display": { "$ref": "#/$defs/textOrNull" }
+      }
+    },
+    "collector": {
+      "type": "object", "additionalProperties": false,
+      "required": ["mode", "sourceSha256", "traceProcessor", "perfetto", "adb", "python", "schemaValidator", "diagnosticAttach", "runtimeSuspended"],
+      "properties": {
+        "mode": { "const": "perfetto-winscope-active-v1" },
+        "sourceSha256": { "$ref": "#/$defs/hash" },
+        "traceProcessor": { "$ref": "#/$defs/textOrNull" },
+        "perfetto": { "$ref": "#/$defs/textOrNull" },
+        "adb": { "$ref": "#/$defs/textOrNull" },
+        "python": { "$ref": "#/$defs/text" },
+        "schemaValidator": { "$ref": "#/$defs/text" },
+        "diagnosticAttach": { "const": false },
+        "runtimeSuspended": { "const": false }
+      }
+    },
+    "runtime": { "$ref": "#/$defs/runtime" },
+    "conditions": {
+      "type": "object", "additionalProperties": false,
+      "required": ["protocol", "deployment", "compilation", "thermalStart", "thermalEnd", "powerStart", "powerEnd"],
+      "properties": {
+        "protocol": { "$ref": "#/$defs/textOrNull" },
+        "deployment": { "const": "adb install -r once per run; app data retained" },
+        "compilation": { "const": "Android defaults; profiles not reset or manually compiled" },
+        "thermalStart": { "$ref": "#/$defs/textOrNull" },
+        "thermalEnd": { "$ref": "#/$defs/textOrNull" },
+        "powerStart": { "$ref": "#/$defs/textOrNull" },
+        "powerEnd": { "$ref": "#/$defs/textOrNull" }
+      }
+    },
+    "policy": { "anyOf": [{ "$ref": "#/$defs/policy" }, { "type": "null" }] },
+    "setup": {
+      "type": "object", "additionalProperties": false, "required": ["status", "reason"],
+      "properties": {
+        "status": { "enum": ["ready", "not_run", "unavailable", "unsupported", "failed"] },
+        "reason": { "$ref": "#/$defs/textOrNull" }
+      }
+    },
+    "metricDefinitions": {
+      "type": "object", "propertyNames": { "$ref": "#/$defs/metricName" }, "minProperties": 4,
+      "additionalProperties": {
+        "type": "object", "additionalProperties": false, "required": ["unit", "source", "boundary", "clock"],
+        "properties": {
+          "unit": { "enum": ["ns", "KiB", "bytes"] }, "source": { "$ref": "#/$defs/text" },
+          "boundary": { "$ref": "#/$defs/text" }, "clock": { "$ref": "#/$defs/text" }
+        }
+      }
+    },
+    "iterations": {
+      "type": "array", "minItems": 1, "maxItems": 220,
+      "items": { "$ref": "#/$defs/attempt" }
+    },
+    "summaries": {
+      "type": "object", "propertyNames": { "$ref": "#/$defs/metricName" }, "minProperties": 4,
+      "additionalProperties": { "$ref": "#/$defs/summary" }
+    }
+  },
+  "$defs": {
+    "count": { "type": "integer", "minimum": 0, "maximum": 9223372036854775807 },
+    "countOrNull": { "anyOf": [{ "$ref": "#/$defs/count" }, { "type": "null" }] },
+    "numberOrNull": { "type": ["number", "null"], "minimum": 0 },
+    "text": { "type": "string", "minLength": 1 },
+    "textOrNull": { "type": ["string", "null"], "minLength": 1 },
+    "dateOrNull": { "type": ["string", "null"], "format": "date-time" },
+    "id": { "type": "string", "pattern": "^[0-9a-f]{32}$" },
+    "hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "hashOrNull": { "anyOf": [{ "$ref": "#/$defs/hash" }, { "type": "null" }] },
+    "metricName": { "enum": ["launch_to_present", "launch_to_process_creation", "process_pss", "managed_heap"] },
+    "build": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "commit", "branch", "dirty", "repositoryVersion", "sdk", "workloadSha256", "apkSha256", "probeSha256", "runtimeSha256", "rid", "settings"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "commit": { "type": "string", "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$" },
+        "branch": { "$ref": "#/$defs/text" },
+        "dirty": { "type": "boolean" },
+        "repositoryVersion": { "$ref": "#/$defs/textOrNull" },
+        "sdk": { "$ref": "#/$defs/text" },
+        "workloadSha256": { "$ref": "#/$defs/hash" },
+        "apkSha256": { "$ref": "#/$defs/hash" },
+        "probeSha256": { "$ref": "#/$defs/hash" },
+        "runtimeSha256": { "$ref": "#/$defs/hash" },
+        "rid": { "enum": ["android-arm64", "android-x64"] },
+        "settings": {
+          "type": "object", "additionalProperties": false,
+          "required": ["configuration", "tfm", "runtime", "fastDeployment", "hotReload", "readyToRun", "trimmed", "monoAot"],
+          "properties": {
+            "configuration": { "const": "Release" },
+            "tfm": { "$ref": "#/$defs/text" },
+            "runtime": { "const": "CoreCLR" },
+            "fastDeployment": { "const": false },
+            "hotReload": { "const": false },
+            "readyToRun": { "type": ["boolean", "null"] },
+            "trimmed": { "type": ["boolean", "null"] },
+            "monoAot": { "const": "not applicable" }
+          }
+        }
+      }
+    },
+    "runtime": {
+      "type": "object", "additionalProperties": false, "required": ["framework", "arch", "debuggerAttached"],
+      "properties": {
+        "framework": { "$ref": "#/$defs/textOrNull" }, "arch": { "$ref": "#/$defs/textOrNull" },
+        "debuggerAttached": { "type": ["boolean", "null"] }
+      }
+    },
+    "reading": {
+      "type": "object", "additionalProperties": false, "required": ["status", "value", "reason", "startNs", "endNs"],
+      "properties": {
+        "status": { "enum": ["measured", "unavailable", "unsupported", "failed", "not_run"] },
+        "value": { "$ref": "#/$defs/countOrNull" }, "reason": { "$ref": "#/$defs/textOrNull" },
+        "startNs": { "$ref": "#/$defs/countOrNull" }, "endNs": { "$ref": "#/$defs/countOrNull" }
+      },
+      "if": { "properties": { "status": { "const": "measured" } } },
+      "then": { "properties": { "value": { "$ref": "#/$defs/count" }, "reason": { "type": "null" } } },
+      "else": { "properties": { "value": { "type": "null" }, "reason": { "$ref": "#/$defs/text" } } }
+    },
+    "review": {
+      "type": "object", "additionalProperties": false,
+      "required": ["traceSha256", "launchId", "appSlice", "displaySlice", "reviewedUtc", "evidence", "checkpointAfterPresentation"],
+      "properties": {
+        "traceSha256": { "$ref": "#/$defs/hash" }, "reviewedUtc": { "type": "string", "format": "date-time" },
+        "launchId": { "$ref": "#/$defs/count" }, "appSlice": { "$ref": "#/$defs/count" },
+        "displaySlice": { "$ref": "#/$defs/count" }, "evidence": { "type": "string", "minLength": 12 },
+        "checkpointAfterPresentation": { "type": ["boolean", "null"] }
+      }
+    },
+    "attempt": {
+      "type": "object", "additionalProperties": false,
+      "required": ["ordinal", "phase", "directory", "startedUtc", "endedUtc", "captureStatus", "captureReason", "captureId", "pid", "buildVerified", "checkpointTriggerNs", "runtime", "assemblies", "traceSha256", "querySha256", "review", "metrics"],
+      "properties": {
+        "ordinal": { "type": "integer", "minimum": 1 }, "phase": { "enum": ["warmup", "measured"] },
+        "directory": { "type": "string", "pattern": "^attempt-[0-9]{4}$" },
+        "startedUtc": { "$ref": "#/$defs/dateOrNull" }, "endedUtc": { "$ref": "#/$defs/dateOrNull" },
+        "captureStatus": { "enum": ["captured", "not_run", "unavailable", "unsupported", "failed"] },
+        "captureReason": { "$ref": "#/$defs/textOrNull" },
+        "captureId": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] },
+        "pid": { "$ref": "#/$defs/countOrNull" }, "buildVerified": { "type": "boolean" },
+        "checkpointTriggerNs": { "$ref": "#/$defs/countOrNull" },
+        "runtime": { "$ref": "#/$defs/runtime" },
+        "assemblies": { "type": "object", "additionalProperties": { "$ref": "#/$defs/text" } },
+        "traceSha256": { "$ref": "#/$defs/hashOrNull" }, "querySha256": { "$ref": "#/$defs/hashOrNull" },
+        "review": { "anyOf": [{ "$ref": "#/$defs/review" }, { "type": "null" }] },
+        "metrics": {
+          "type": "object", "propertyNames": { "$ref": "#/$defs/metricName" }, "minProperties": 4,
+          "additionalProperties": { "$ref": "#/$defs/reading" }
+        }
+      }
+    },
+    "summary": {
+      "type": "object", "additionalProperties": false,
+      "required": ["valid", "invalid", "median", "mean", "min", "max", "sampleStdDev", "p90", "p95", "p99", "flaggedOutliers"],
+      "properties": {
+        "valid": { "$ref": "#/$defs/count" }, "invalid": { "$ref": "#/$defs/count" },
+        "median": { "$ref": "#/$defs/numberOrNull" }, "mean": { "$ref": "#/$defs/numberOrNull" },
+        "min": { "$ref": "#/$defs/countOrNull" }, "max": { "$ref": "#/$defs/countOrNull" },
+        "sampleStdDev": { "$ref": "#/$defs/numberOrNull" }, "p90": { "$ref": "#/$defs/countOrNull" },
+        "p95": { "$ref": "#/$defs/countOrNull" }, "p99": { "$ref": "#/$defs/countOrNull" },
+        "flaggedOutliers": { "type": "array", "items": { "$ref": "#/$defs/count" }, "uniqueItems": true }
+      }
+    },
+    "policy": {
+      "type": "object", "additionalProperties": false,
+      "required": ["version", "minSamples", "maxLag1", "maxGapSeconds", "resamples", "seed", "independenceEvidence", "metrics"],
+      "properties": {
+        "version": { "const": 1 },
+        "minSamples": { "type": "integer", "minimum": 10, "maximum": 200 },
+        "maxLag1": { "type": "number", "exclusiveMinimum": 0, "maximum": 0.5 },
+        "maxGapSeconds": { "type": "integer", "minimum": 1, "maximum": 3600 },
+        "resamples": { "type": "integer", "minimum": 2000, "maximum": 20000 },
+        "seed": { "$ref": "#/$defs/count" },
+        "independenceEvidence": { "type": "string", "minLength": 12 },
+        "metrics": {
+          "type": "object", "propertyNames": { "$ref": "#/$defs/metricName" }, "minProperties": 1,
+          "additionalProperties": {
+            "type": "object", "additionalProperties": false,
+            "required": ["direction", "scale", "threshold", "maxDrift", "maxIntervalWidth"],
+            "properties": {
+              "direction": { "enum": ["higher", "lower"] }, "scale": { "enum": ["absolute", "percent"] },
+              "threshold": { "type": "number", "minimum": 0 }, "maxDrift": { "type": "number", "exclusiveMinimum": 0 },
+              "maxIntervalWidth": { "type": "number", "exclusiveMinimum": 0 }
+            }
+          }
+        }
+      }
+    }
+  }
+}
