@@ -47,6 +47,66 @@ namespace Microsoft.Maui.Controls.Core.UnitTests
 		}
 
 		[Fact]
+		public void ShellToolbarItemsChangeOnlyWhenOrderedItemsChange()
+		{
+			var first = new ToolbarItem { Text = "First", Priority = 0 };
+			var second = new ToolbarItem { Text = "Second", Priority = 1 };
+			var page = new ContentPage { ToolbarItems = { first, second } };
+			var shell = new TestShell(page);
+			var toolbar = (ShellToolbar)shell.Toolbar;
+			var changes = 0;
+			toolbar.PropertyChanged += (_, e) =>
+			{
+				if (e.PropertyName == nameof(Toolbar.ToolbarItems))
+					changes++;
+			};
+
+			toolbar.ApplyChanges();
+			toolbar.ApplyChanges();
+			Assert.Equal(0, changes);
+
+			second.Priority = -1;
+			toolbar.ApplyChanges();
+			Assert.Equal(1, changes);
+			Assert.Equal(new[] { second, first }, toolbar.ToolbarItems);
+
+			page.ToolbarItems.Remove(first);
+			Assert.Equal(2, changes);
+			Assert.Equal(new[] { second }, toolbar.ToolbarItems);
+
+			var replacement = new ToolbarItem { Text = "Second" };
+			page.ToolbarItems[0] = replacement;
+			Assert.Equal(3, changes);
+			Assert.Equal(new[] { replacement }, toolbar.ToolbarItems);
+		}
+
+		[Fact]
+		public async Task ShellToolbarItemsChangeOnlyWhenNavigationChangesItems()
+		{
+			var shared = new ToolbarItem { Text = "Shared" };
+			var pageItem = new ToolbarItem { Text = "Page" };
+			var shell = new TestShell(new ContentPage()) { ToolbarItems = { shared } };
+			var toolbar = shell.Toolbar;
+			var changes = 0;
+			toolbar.PropertyChanged += (_, e) =>
+			{
+				if (e.PropertyName == nameof(Toolbar.ToolbarItems))
+					changes++;
+			};
+
+			await shell.Navigation.PushAsync(new ContentPage());
+			Assert.Equal(0, changes);
+
+			await shell.Navigation.PushAsync(new ContentPage { ToolbarItems = { pageItem } });
+			Assert.Equal(1, changes);
+			Assert.Contains(pageItem, toolbar.ToolbarItems);
+
+			await shell.Navigation.PopAsync();
+			Assert.Equal(2, changes);
+			Assert.Equal(new[] { shared }, toolbar.ToolbarItems);
+		}
+
+		[Fact]
 		public async Task BackButtonExecutesCommand()
 		{
 			var pushedPage = new ContentPage();

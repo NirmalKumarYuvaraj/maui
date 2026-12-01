@@ -257,7 +257,8 @@ namespace Microsoft.Maui.Controls
 		public static void MapBarTextColor(IToolbarHandler arg1, Toolbar arg2)
 		{
 			arg1.PlatformView.UpdateBarTextColor(arg2);
-			arg2.UpdateMenu();
+			if (!PropertyMapperPassScope.IsRedundantBulkPassRedirect(arg1, nameof(BarTextColor), nameof(ToolbarItems)))
+				arg2.UpdateMenu();
 		}
 
 		public static void MapBarBackground(IToolbarHandler arg1, Toolbar arg2)
@@ -283,7 +284,7 @@ namespace Microsoft.Maui.Controls
 		public static void MapTitle(IToolbarHandler arg1, Toolbar arg2)
 		{
 			arg1.PlatformView.UpdateTitle(arg2);
-			arg2.UpdateMenu();
+			arg2.RefreshToolbarChrome();
 		}
 
 		public static void MapIconColor(IToolbarHandler arg1, Toolbar arg2)
@@ -294,7 +295,15 @@ namespace Microsoft.Maui.Controls
 		public static void MapTitleView(IToolbarHandler arg1, Toolbar arg2)
 		{
 			arg2.UpdateTitleView();
-			arg2.UpdateMenu();
+			arg2.RefreshToolbarChrome();
+		}
+
+		void RefreshToolbarChrome()
+		{
+			if (Parent is not null)
+				Controls.Platform.ToolbarExtensions.RegisterToolbarChrome(PlatformView, Parent, _nativeMenuRegistrations);
+			else
+				_nativeMenuRegistrations.Clear();
 		}
 
 		public static void MapTitleIcon(IToolbarHandler arg1, Toolbar arg2)
