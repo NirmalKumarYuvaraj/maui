@@ -1,1 +1,4 @@
 #nullable enable
+Microsoft.Maui.Graphics.Win2D.W2DTextPathService
+Microsoft.Maui.Graphics.Win2D.W2DTextPathService.GetTextPath(string? value, Microsoft.Maui.Graphics.IFont? font, float fontSize) -> Microsoft.Maui.Graphics.PathF!
+Microsoft.Maui.Graphics.Win2D.W2DTextPathService.W2DTextPathService() -> void
