@@ -264,6 +264,11 @@ namespace Microsoft.Maui.Controls
 			var logicalChildren = LogicalChildrenInternalBackingStore;
 			var logicalIndex = Math.Min(index, logicalChildren.Count);
 
+			if (index == _children.Count - 1 && logicalIndex == logicalChildren.Count)
+			{
+				return logicalIndex;
+			}
+
 			// Keep the original index when possible, while ordering view elements correctly
 			// around non-Element views and independently added logical children.
 			for (var i = index - 1; i >= 0; i--)
