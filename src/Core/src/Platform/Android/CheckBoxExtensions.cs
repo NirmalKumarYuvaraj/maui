@@ -16,6 +16,15 @@ namespace Microsoft.Maui.Platform
 		// - Thread safety (no shared mutable state)
 		static readonly ConditionalWeakTable<AppCompatCheckBox, ColorStateList> _defaultButtonTintCache = new();
 
+		// Replaces the cached theme button tint, e.g. after the light/dark theme changed.
+		internal static void ResetDefaultButtonTint(this AppCompatCheckBox platformCheckBox, ColorStateList? buttonTint)
+		{
+			if (buttonTint is null)
+				_defaultButtonTintCache.Remove(platformCheckBox);
+			else
+				_defaultButtonTintCache.AddOrUpdate(platformCheckBox, buttonTint);
+		}
+
 		public static void UpdateBackground(this AppCompatCheckBox platformCheckBox, ICheckBox check)
 		{
 			var paint = check.Background;

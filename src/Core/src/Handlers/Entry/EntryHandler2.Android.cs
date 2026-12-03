@@ -9,8 +9,9 @@ using static Android.Widget.TextView;
 
 namespace Microsoft.Maui.Handlers;
 
-public class EntryHandler2 : ViewHandler<IEntry, MauiMaterialTextInputLayout>
+public class EntryHandler2 : ViewHandler<IEntry, MauiMaterialTextInputLayout>, IPlatformThemeRefreshable
 {
+	PlatformThemeTracker? _themeTracker;
 	ClearButtonClickListener? _clearButtonClickListener;
 	ColorStateList? _defaultHintTextColors;
 
@@ -82,6 +83,9 @@ public class EntryHandler2 : ViewHandler<IEntry, MauiMaterialTextInputLayout>
 		platformView.SetEndIconOnClickListener(_clearButtonClickListener);
 
 		platformView.EditText?.EditorAction += OnEditorAction;
+
+		_themeTracker ??= new PlatformThemeTracker(RefreshPlatformTheme);
+		_themeTracker.Connect(platformView);
 	}
 
 	protected override void DisconnectHandler(MauiMaterialTextInputLayout platformView)
@@ -102,6 +106,27 @@ public class EntryHandler2 : ViewHandler<IEntry, MauiMaterialTextInputLayout>
 		_clearButtonClickListener = null;
 
 		_defaultHintTextColors = null;
+		_themeTracker?.Disconnect();
+	}
+
+	void IPlatformThemeRefreshable.RefreshPlatformThemeIfNeeded() =>
+		_themeTracker?.RefreshIfNeeded();
+
+	void RefreshPlatformTheme()
+	{
+		var platformView = PlatformView;
+		var context = platformView.Context ?? Context;
+
+		using var prototype = new MauiMaterialTextInputLayout(context) { BoxBackgroundMode = TextInputLayout.BoxBackgroundOutline };
+		using var prototypeEditText = new MauiMaterialEditText(prototype.Context!);
+		prototype.AddView(prototypeEditText);
+
+		_defaultHintTextColors = prototype.DefaultHintTextColor;
+		PlatformThemeRefresh.RefreshTextInputLayout(platformView, prototype);
+
+		UpdateValue(nameof(ITextStyle.TextColor));
+		UpdateValue(nameof(IPlaceholder.PlaceholderColor));
+		UpdateValue(nameof(IView.Background));
 	}
 
 	void OnViewAttachedToWindow(object? sender, ViewAttachedToWindowEventArgs e)

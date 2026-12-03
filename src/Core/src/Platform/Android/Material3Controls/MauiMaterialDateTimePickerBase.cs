@@ -82,6 +82,22 @@ public class MauiMaterialDateTimePickerBase : MauiMaterialTextInputLayout
         SetEndIconOnClickListener(_clickListener);
     }
 
+    /// <summary>
+    /// Re-applies the theme-derived colors of the outlined field after the light/dark mode changed
+    /// without the Activity being recreated. The handler re-runs its color mappings afterwards.
+    /// </summary>
+    internal void RefreshPlatformTheme()
+    {
+        var context = Context!;
+
+        using var prototype = new MauiMaterialTextInputLayout(context, null, Resource.Attribute.textInputOutlinedStyle) { BoxBackgroundMode = BoxBackgroundOutline };
+        using var prototypeEditText = new MauiMaterialEditText(prototype.Context!);
+        prototype.AddView(prototypeEditText);
+
+        _defaultBoxBackgroundColor = prototype.BoxBackgroundColor;
+        PlatformThemeRefresh.RefreshTextInputLayout(this, prototype, Resource.Attribute.textInputOutlinedStyle);
+    }
+
     // Solid colors use TextInputLayout's box API; other paints are layered beneath its transparent
     // outlined box so that they fill the complete field.
     internal void UpdateBoxBackground(IView view)

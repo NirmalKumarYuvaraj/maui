@@ -1,5 +1,6 @@
 using Android.Content;
 using Android.Content.Res;
+using Android.Graphics.Drawables;
 using Android.Views;
 using Android.Widget;
 using AndroidX.AppCompat.Widget;
@@ -10,8 +11,10 @@ using SearchView = AndroidX.AppCompat.Widget.SearchView;
 
 namespace Microsoft.Maui.Handlers
 {
-	public partial class SearchBarHandler : ViewHandler<ISearchBar, SearchView>
+	public partial class SearchBarHandler : ViewHandler<ISearchBar, SearchView>, IPlatformThemeRefreshable
 	{
+		PlatformThemeTracker? _themeTracker;
+		Drawable? _defaultSearchPlate;
 		FocusChangeListener FocusListener { get; } = new FocusChangeListener();
 
 		static ColorStateList? DefaultPlaceholderTextColors { get; set; }
@@ -37,6 +40,10 @@ namespace Microsoft.Maui.Handlers
 			platformView.QueryTextChange += OnQueryTextChange;
 			platformView.QueryTextSubmit += OnQueryTextSubmit;
 
+			_defaultSearchPlate = platformView.FindViewById(Resource.Id.search_plate)?.Background;
+			_themeTracker ??= new PlatformThemeTracker(RefreshPlatformTheme);
+			_themeTracker.Connect(platformView);
+
 			// QueryEditor is SearchView.SearchAutoComplete (not MauiAppCompatEditText), so there is
 			// no SelectionChanged event available. Track cursor/selection via three hooks:
 			//   1. OnQueryTextChange: fires on every keystroke (typing)
@@ -60,6 +67,9 @@ namespace Microsoft.Maui.Handlers
 			platformView.QueryTextChange -= OnQueryTextChange;
 			platformView.QueryTextSubmit -= OnQueryTextSubmit;
 
+			_themeTracker?.Disconnect();
+			_defaultSearchPlate = null;
+
 			if (QueryEditor is EditText queryEditor)
 			{
 				queryEditor.SetOnTouchListener(null);
@@ -70,6 +80,33 @@ namespace Microsoft.Maui.Handlers
 				_queryEditorKeyListener?.Dispose();
 				_queryEditorKeyListener = null;
 			}
+		}
+
+		void IPlatformThemeRefreshable.RefreshPlatformThemeIfNeeded() =>
+			_themeTracker?.RefreshIfNeeded();
+
+		void RefreshPlatformTheme()
+		{
+			var platformView = PlatformView;
+
+			_defaultSearchPlate = PlatformThemeRefresh.RefreshDefaultUnderline(
+				platformView.FindViewById(Resource.Id.search_plate),
+				_defaultSearchPlate,
+				Resource.Drawable.abc_textfield_search_material,
+				Resource.Color.abc_tint_default);
+
+			if (QueryEditor is EditText queryEditor)
+			{
+				using var prototype = new MauiSearchView(platformView.Context ?? Context);
+				if (prototype._queryEditor is EditText prototypeEditor)
+					PlatformThemeRefresh.RefreshEditTextColors(queryEditor, prototypeEditor);
+			}
+
+			UpdateValue(nameof(ITextStyle.TextColor));
+			UpdateValue(nameof(IPlaceholder.PlaceholderColor));
+			UpdateValue(nameof(ISearchBar.CancelButtonColor));
+			UpdateValue(nameof(ISearchBar.SearchIconColor));
+			UpdateValue(nameof(IView.Background));
 		}
 
 		public static void MapBackground(ISearchBarHandler handler, ISearchBar searchBar)

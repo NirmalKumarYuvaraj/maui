@@ -10,8 +10,10 @@ using Microsoft.Maui.Devices;
 
 namespace Microsoft.Maui.Handlers
 {
-	public partial class TimePickerHandler : ViewHandler<ITimePicker, MauiTimePicker>
+	public partial class TimePickerHandler : ViewHandler<ITimePicker, MauiTimePicker>, IPlatformThemeRefreshable
 	{
+		PlatformThemeTracker? _themeTracker;
+		Drawable? _defaultUnderline;
 		MauiTimePicker? _timePicker;
 		TimePickerDialog? _dialog;
 
@@ -30,6 +32,10 @@ namespace Microsoft.Maui.Handlers
 			platformView.HidePicker = HidePickerDialog;
 			platformView.ViewAttachedToWindow += OnViewAttachedToWindow;
 			platformView.ViewDetachedFromWindow += OnViewDetachedFromWindow;
+
+			_defaultUnderline = platformView.Background;
+			_themeTracker ??= new PlatformThemeTracker(RefreshPlatformTheme);
+			_themeTracker.Connect(platformView);
 
 			if (platformView.IsAttachedToWindow)
 			{
@@ -64,7 +70,26 @@ namespace Microsoft.Maui.Handlers
 			platformView.ShowPicker = null;
 			platformView.HidePicker = null;
 
+			_themeTracker?.Disconnect();
+			_defaultUnderline = null;
+
 			base.DisconnectHandler(platformView);
+		}
+
+		void IPlatformThemeRefreshable.RefreshPlatformThemeIfNeeded() =>
+			_themeTracker?.RefreshIfNeeded();
+
+		void RefreshPlatformTheme()
+		{
+			var platformView = PlatformView;
+
+			_defaultUnderline = PlatformThemeRefresh.RefreshDefaultUnderline(platformView, _defaultUnderline);
+
+			using (var prototype = new MauiTimePicker(platformView.Context ?? Context))
+				PlatformThemeRefresh.RefreshEditTextColors(platformView, prototype);
+
+			UpdateValue(nameof(ITextStyle.TextColor));
+			UpdateValue(nameof(IView.Background));
 		}
 
 		protected virtual TimePickerDialog CreateTimePickerDialog(int hour, int minute)

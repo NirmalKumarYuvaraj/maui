@@ -4,11 +4,14 @@ using Android.Nfc.CardEmulators;
 using Android.Widget;
 using Microsoft.Maui.Graphics;
 using ASwitch = AndroidX.AppCompat.Widget.SwitchCompat;
+using MaterialSwitch = Google.Android.Material.MaterialSwitch.MaterialSwitch;
 
 namespace Microsoft.Maui.Handlers
 {
-	public partial class SwitchHandler : ViewHandler<ISwitch, ASwitch>
+	public partial class SwitchHandler : ViewHandler<ISwitch, ASwitch>, IPlatformThemeRefreshable
 	{
+		PlatformThemeTracker? _themeTracker;
+
 		CheckedChangeListener? _changeListener;
 		protected override ASwitch CreatePlatformView()
 		{
@@ -20,6 +23,9 @@ namespace Microsoft.Maui.Handlers
 			_changeListener = new CheckedChangeListener(this);
 			platformView.SetOnCheckedChangeListener(_changeListener);
 
+			_themeTracker ??= new PlatformThemeTracker(RefreshPlatformTheme);
+			_themeTracker.Connect(platformView);
+
 			base.ConnectHandler(platformView);
 		}
 
@@ -28,7 +34,33 @@ namespace Microsoft.Maui.Handlers
 			platformView.SetOnCheckedChangeListener(null);
 			_changeListener = null;
 
+			_themeTracker?.Disconnect();
+
 			base.DisconnectHandler(platformView);
+		}
+
+		void IPlatformThemeRefreshable.RefreshPlatformThemeIfNeeded() =>
+			_themeTracker?.RefreshIfNeeded();
+
+		void RefreshPlatformTheme()
+		{
+			if (PlatformView is MaterialSwitch materialSwitch)
+			{
+				using var prototype = new MaterialSwitch(MauiMaterialContextThemeWrapper.Create(Context));
+
+				materialSwitch.ResetDefaultTints(prototype.TrackTintList, prototype.ThumbTintList);
+				materialSwitch.TrackTintList = prototype.TrackTintList;
+				materialSwitch.ThumbTintList = prototype.ThumbTintList;
+				materialSwitch.TrackDecorationTintList = prototype.TrackDecorationTintList;
+				materialSwitch.ThumbIconTintList = prototype.ThumbIconTintList;
+			}
+			else
+			{
+				PlatformView.RefreshDefaultTints();
+			}
+
+			UpdateValue(nameof(ISwitch.TrackColor));
+			UpdateValue(nameof(ISwitch.ThumbColor));
 		}
 
 		public override Size GetDesiredSize(double widthConstraint, double heightConstraint)

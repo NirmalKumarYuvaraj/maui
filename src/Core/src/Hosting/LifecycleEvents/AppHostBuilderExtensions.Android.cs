@@ -77,6 +77,9 @@ namespace Microsoft.Maui.LifecycleEvents
 						application?.ThemeChanged();
 					}
 
+					PlatformThemeRefresh.RefreshWindowChrome(activity, newConfig);
+					PlatformThemeRefresh.RefreshViewTree(activity.Window?.DecorView);
+
 					var mauiWindow = activity.GetWindow();
 					if (mauiWindow is not null)
 					{

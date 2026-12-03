@@ -7,8 +7,9 @@ using Google.Android.Material.TimePicker;
 
 namespace Microsoft.Maui.Handlers;
 
-public partial class TimePickerHandler2 : ViewHandler<ITimePicker, MauiMaterialTimePicker>
+public partial class TimePickerHandler2 : ViewHandler<ITimePicker, MauiMaterialTimePicker>, IPlatformThemeRefreshable
 {
+    PlatformThemeTracker? _themeTracker;
     internal MaterialTimePicker? _dialog;
     internal bool _isUpdatingIsOpen;
     internal MaterialTimePickerPositiveButtonClickListener? _positiveButtonClickListener;
@@ -50,6 +51,9 @@ public partial class TimePickerHandler2 : ViewHandler<ITimePicker, MauiMaterialT
         // Focus lives on the inner edit text (the outer TextInputLayout never receives focus), so
         // subscribe here to keep VirtualView.IsFocused and the Focused/Unfocused events in sync.
         platformView.InputEditText?.FocusChange += OnInputFocusChange;
+
+        _themeTracker ??= new PlatformThemeTracker(RefreshPlatformTheme);
+        _themeTracker.Connect(platformView);
     }
 
     protected override void DisconnectHandler(MauiMaterialTimePicker platformView)
@@ -80,7 +84,20 @@ public partial class TimePickerHandler2 : ViewHandler<ITimePicker, MauiMaterialT
         platformView.ClearInputFocus();
         platformView.InputEditText?.FocusChange -= OnInputFocusChange;
 
+        _themeTracker?.Disconnect();
+
         base.DisconnectHandler(platformView);
+    }
+
+    void IPlatformThemeRefreshable.RefreshPlatformThemeIfNeeded() =>
+        _themeTracker?.RefreshIfNeeded();
+
+    void RefreshPlatformTheme()
+    {
+        PlatformView.RefreshPlatformTheme();
+
+        UpdateValue(nameof(ITimePicker.TextColor));
+        UpdateValue(nameof(IView.Background));
     }
 
     void OnInputFocusChange(object? sender, View.FocusChangeEventArgs e)

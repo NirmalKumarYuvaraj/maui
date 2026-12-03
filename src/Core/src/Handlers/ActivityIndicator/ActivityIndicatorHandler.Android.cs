@@ -1,11 +1,53 @@
 ﻿using System;
+using Android.Content.Res;
 using Android.Widget;
+using Google.Android.Material.ProgressIndicator;
 using Microsoft.Maui.Graphics;
 
 namespace Microsoft.Maui.Handlers
 {
-	public partial class ActivityIndicatorHandler : ViewHandler<IActivityIndicator, ProgressBar>
+	public partial class ActivityIndicatorHandler : ViewHandler<IActivityIndicator, ProgressBar>, IPlatformThemeRefreshable
 	{
+		PlatformThemeTracker? _themeTracker;
+
+		private protected override void OnConnectHandler(global::Android.Views.View platformView)
+		{
+			base.OnConnectHandler(platformView);
+
+			_themeTracker ??= new PlatformThemeTracker(RefreshPlatformTheme);
+			_themeTracker.Connect(platformView);
+		}
+
+		private protected override void OnDisconnectHandler(global::Android.Views.View platformView)
+		{
+			_themeTracker?.Disconnect();
+
+			base.OnDisconnectHandler(platformView);
+		}
+
+		void IPlatformThemeRefreshable.RefreshPlatformThemeIfNeeded() =>
+			_themeTracker?.RefreshIfNeeded();
+
+		void RefreshPlatformTheme()
+		{
+			var platformView = PlatformView;
+			var context = platformView.Context ?? Context;
+
+			if (platformView is CircularProgressIndicator indicator)
+			{
+				using var prototype = new MaterialActivityIndicator(context);
+				indicator.SetIndicatorColor(prototype.GetIndicatorColor());
+				indicator.TrackColor = prototype.TrackColor;
+			}
+			else if (PlatformThemeRefresh.GetThemeColorStateList(context, global::Android.Resource.Attribute.ColorControlActivated) is ColorStateList accent)
+			{
+				// Tinting keeps the running indeterminate animation, unlike swapping the drawable.
+				platformView.IndeterminateTintList = accent;
+			}
+
+			UpdateValue(nameof(IActivityIndicator.Color));
+		}
+
 		protected override ProgressBar CreatePlatformView() => new ProgressBar(Context) { Indeterminate = true };
 
 		public static partial void MapIsRunning(IActivityIndicatorHandler handler, IActivityIndicator activityIndicator)

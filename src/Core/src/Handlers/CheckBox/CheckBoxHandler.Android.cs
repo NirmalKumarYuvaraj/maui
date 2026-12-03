@@ -5,8 +5,10 @@ using Google.Android.Material.CheckBox;
 
 namespace Microsoft.Maui.Handlers
 {
-	public partial class CheckBoxHandler : ViewHandler<ICheckBox, AppCompatCheckBox>
+	public partial class CheckBoxHandler : ViewHandler<ICheckBox, AppCompatCheckBox>, IPlatformThemeRefreshable
 	{
+		PlatformThemeTracker? _themeTracker;
+
 		protected override AppCompatCheckBox CreatePlatformView()
 		{
 			var platformCheckBox = new MaterialCheckBox(MauiMaterialContextThemeWrapper.Create(Context))
@@ -21,11 +23,29 @@ namespace Microsoft.Maui.Handlers
 		protected override void ConnectHandler(AppCompatCheckBox platformView)
 		{
 			platformView.CheckedChange += OnCheckedChange;
+
+			_themeTracker ??= new PlatformThemeTracker(RefreshPlatformTheme);
+			_themeTracker.Connect(platformView);
 		}
 
 		protected override void DisconnectHandler(AppCompatCheckBox platformView)
 		{
 			platformView.CheckedChange -= OnCheckedChange;
+
+			_themeTracker?.Disconnect();
+		}
+
+		void IPlatformThemeRefreshable.RefreshPlatformThemeIfNeeded() =>
+			_themeTracker?.RefreshIfNeeded();
+
+		void RefreshPlatformTheme()
+		{
+			using var prototype = new MaterialCheckBox(MauiMaterialContextThemeWrapper.Create(Context));
+
+			PlatformView.ResetDefaultButtonTint(prototype.ButtonTintList);
+
+			UpdateValue(nameof(ICheckBox.Foreground));
+			UpdateValue(nameof(IView.Background));
 		}
 
 		// This is an Android-specific mapping

@@ -9,8 +9,10 @@ using AView = Android.Views.View;
 
 namespace Microsoft.Maui.Handlers;
 
-public class SearchBarHandler2 : ViewHandler<ISearchBar, MauiMaterialSearchBarTextInputLayout>
+public class SearchBarHandler2 : ViewHandler<ISearchBar, MauiMaterialSearchBarTextInputLayout>, IPlatformThemeRefreshable
 {
+    PlatformThemeTracker? _themeTracker;
+
     public static PropertyMapper<ISearchBar, SearchBarHandler2> Mapper =
     new(ViewMapper)
     {
@@ -70,6 +72,9 @@ public class SearchBarHandler2 : ViewHandler<ISearchBar, MauiMaterialSearchBarTe
                 editText.SelectionChanged += OnSelectionChanged;
             }
         }
+
+        _themeTracker ??= new PlatformThemeTracker(RefreshPlatformTheme);
+        _themeTracker.Connect(platformView);
     }
 
     protected override void DisconnectHandler(MauiMaterialSearchBarTextInputLayout platformView)
@@ -87,8 +92,30 @@ public class SearchBarHandler2 : ViewHandler<ISearchBar, MauiMaterialSearchBarTe
         }
 
         platformView.SetEndIconOnClickListener(null);
+        _themeTracker?.Disconnect();
 
         base.DisconnectHandler(platformView);
+    }
+
+    void IPlatformThemeRefreshable.RefreshPlatformThemeIfNeeded() =>
+        _themeTracker?.RefreshIfNeeded();
+
+    void RefreshPlatformTheme()
+    {
+        var platformView = PlatformView;
+        var context = platformView.Context ?? Context;
+
+        using var prototype = new MauiMaterialTextInputLayout(context) { BoxBackgroundMode = TextInputLayout.BoxBackgroundFilled };
+        using var prototypeEditText = new MauiMaterialSearchBarTextInputEditText(prototype.Context!);
+        prototype.AddView(prototypeEditText);
+
+        PlatformThemeRefresh.RefreshTextInputLayout(platformView, prototype);
+
+        UpdateValue(nameof(ISearchBar.TextColor));
+        UpdateValue(nameof(ISearchBar.PlaceholderColor));
+        UpdateValue(nameof(ISearchBar.CancelButtonColor));
+        UpdateValue(nameof(ISearchBar.SearchIconColor));
+        UpdateValue(nameof(IView.Background));
     }
 
     public static void MapBackground(SearchBarHandler2 handler, ISearchBar searchBar)

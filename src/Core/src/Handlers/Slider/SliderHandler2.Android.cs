@@ -2,8 +2,10 @@ using Google.Android.Material.Slider;
 
 namespace Microsoft.Maui.Handlers;
 
-public class SliderHandler2 : ViewHandler<ISlider, Slider>
+public class SliderHandler2 : ViewHandler<ISlider, Slider>, IPlatformThemeRefreshable
 {
+    PlatformThemeTracker? _themeTracker;
+
     public static PropertyMapper<ISlider, SliderHandler2> Mapper =
             new(ViewMapper)
             {
@@ -38,6 +40,9 @@ public class SliderHandler2 : ViewHandler<ISlider, Slider>
         platformView.Change += OnChange;
         platformView.StartTrackingTouch += OnStartTrackingTouch;
         platformView.StopTrackingTouch += OnStopTrackingTouch;
+
+        _themeTracker ??= new PlatformThemeTracker(RefreshPlatformTheme);
+        _themeTracker.Connect(platformView);
     }
 
     protected override void DisconnectHandler(Slider platformView)
@@ -45,7 +50,38 @@ public class SliderHandler2 : ViewHandler<ISlider, Slider>
         platformView.Change -= OnChange;
         platformView.StartTrackingTouch -= OnStartTrackingTouch;
         platformView.StopTrackingTouch -= OnStopTrackingTouch;
+        _themeTracker?.Disconnect();
         base.DisconnectHandler(platformView);
+    }
+
+    void IPlatformThemeRefreshable.RefreshPlatformThemeIfNeeded() =>
+        _themeTracker?.RefreshIfNeeded();
+
+    void RefreshPlatformTheme()
+    {
+        var platformView = PlatformView;
+
+        using var prototype = new Slider(platformView.Context ?? MauiMaterialContextThemeWrapper.Create(Context));
+
+        platformView.TrackActiveTintList = prototype.TrackActiveTintList;
+        platformView.TrackInactiveTintList = prototype.TrackInactiveTintList;
+        platformView.TickActiveTintList = prototype.TickActiveTintList;
+        platformView.TickInactiveTintList = prototype.TickInactiveTintList;
+        platformView.HaloTintList = prototype.HaloTintList;
+
+        if (VirtualView?.ThumbImageSource is null)
+        {
+            platformView.ThumbTintList = prototype.ThumbTintList;
+        }
+
+        if (prototype.ThumbStrokeColor is not null)
+        {
+            platformView.ThumbStrokeColor = prototype.ThumbStrokeColor;
+        }
+
+        UpdateValue(nameof(ISlider.MinimumTrackColor));
+        UpdateValue(nameof(ISlider.MaximumTrackColor));
+        UpdateValue(nameof(ISlider.ThumbColor));
     }
 
     // Slider.ChangeEventArgs: P0 = slider (Slider), P1 = value (float), P2 = fromUser (bool)

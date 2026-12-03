@@ -23,6 +23,31 @@ namespace Microsoft.Maui.Platform
 		static readonly ConditionalWeakTable<ASwitch, object> _customThumbTintApplied = new();
 		static readonly object s_customThumbTintMarker = new();
 
+		// Replaces the cached theme tints, e.g. after the light/dark theme changed.
+		internal static void ResetDefaultTints(this MSwitch materialSwitch, ColorStateList? trackTint, ColorStateList? thumbTint)
+		{
+			if (trackTint is null)
+				_defaultTrackTintCache.Remove(materialSwitch);
+			else
+				_defaultTrackTintCache.AddOrUpdate(materialSwitch, trackTint);
+
+			if (thumbTint is null)
+				_defaultThumbTintCache.Remove(materialSwitch);
+			else
+				_defaultThumbTintCache.AddOrUpdate(materialSwitch, thumbTint);
+		}
+
+		// Re-applies the AppCompat default tints resolved from the current theme. AppCompat resolves
+		// them once and caches them per context, so they are not updated by a theme change.
+		internal static void RefreshDefaultTints(this ASwitch aSwitch)
+		{
+			if (aSwitch.Context is not global::Android.Content.Context context)
+				return;
+
+			aSwitch.ThumbTintList = aSwitch.GetDefaultThumbColorStateList();
+			aSwitch.TrackTintList = ContextCompat.GetColorStateList(context, Resource.Color.abc_tint_switch_track);
+		}
+
 		public static void UpdateIsOn(this ASwitch aSwitch, ISwitch view)
 		{
 			aSwitch.Checked = view.IsOn;
@@ -123,7 +148,7 @@ namespace Microsoft.Maui.Platform
 		//   disabled -> switch_thumb_disabled_material_(light|dark) (opaque grey)
 		//   checked  -> colorControlActivated
 		//   normal   -> colorSwitchThumbNormal
-		static ColorStateList? GetDefaultThumbColorStateList(this ASwitch aSwitch)
+		internal static ColorStateList? GetDefaultThumbColorStateList(this ASwitch aSwitch)
 		{
 			var context = aSwitch.Context;
 			if (context is null)

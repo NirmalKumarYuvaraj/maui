@@ -7,8 +7,9 @@ using Google.Android.Material.DatePicker;
 
 namespace Microsoft.Maui.Handlers;
 
-public class DatePickerHandler2 : ViewHandler<IDatePicker, MauiMaterialDatePicker>
+public class DatePickerHandler2 : ViewHandler<IDatePicker, MauiMaterialDatePicker>, IPlatformThemeRefreshable
 {
+    PlatformThemeTracker? _themeTracker;
     internal MaterialDatePicker? _dialog;
     internal bool _isUpdatingIsOpen;
     internal MaterialDatePickerPositiveButtonClickListener? _positiveButtonClickListener;
@@ -57,6 +58,9 @@ public class DatePickerHandler2 : ViewHandler<IDatePicker, MauiMaterialDatePicke
         // Focus lives on the inner edit text (the outer TextInputLayout never receives focus), so
         // subscribe here to keep VirtualView.IsFocused and the Focused/Unfocused events in sync.
         platformView.InputEditText?.FocusChange += OnInputFocusChange;
+
+        _themeTracker ??= new PlatformThemeTracker(RefreshPlatformTheme);
+        _themeTracker.Connect(platformView);
     }
 
     protected override void DisconnectHandler(MauiMaterialDatePicker platformView)
@@ -88,7 +92,20 @@ public class DatePickerHandler2 : ViewHandler<IDatePicker, MauiMaterialDatePicke
         platformView.ClearInputFocus();
         platformView.InputEditText?.FocusChange -= OnInputFocusChange;
 
+        _themeTracker?.Disconnect();
+
         base.DisconnectHandler(platformView);
+    }
+
+    void IPlatformThemeRefreshable.RefreshPlatformThemeIfNeeded() =>
+        _themeTracker?.RefreshIfNeeded();
+
+    void RefreshPlatformTheme()
+    {
+        PlatformView.RefreshPlatformTheme();
+
+        UpdateValue(nameof(IDatePicker.TextColor));
+        UpdateValue(nameof(IView.Background));
     }
 
     void OnInputFocusChange(object? sender, View.FocusChangeEventArgs e)

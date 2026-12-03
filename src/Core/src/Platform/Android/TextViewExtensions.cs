@@ -81,6 +81,15 @@ namespace Microsoft.Maui.Platform
 			textView.SetTextColor(textColor.ToPlatform());
 		}
 
+		// Replaces the cached themed default text colors, e.g. after the light/dark theme changed.
+		internal static void ResetDefaultTextColors(this TextView textView, ColorStateList? defaultColors)
+		{
+			if (defaultColors is null)
+				defaultTextColors.Remove(textView);
+			else
+				defaultTextColors.AddOrUpdate(textView, defaultColors);
+		}
+
 		public static void UpdateFont(this TextView textView, ITextStyle textStyle, IFontManager fontManager)
 		{
 			var font = textStyle.Font;

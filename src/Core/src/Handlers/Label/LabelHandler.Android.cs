@@ -5,13 +5,50 @@ using Microsoft.Maui.Graphics;
 
 namespace Microsoft.Maui.Handlers
 {
-	public partial class LabelHandler : ViewHandler<ILabel, AppCompatTextView>
+	public partial class LabelHandler : ViewHandler<ILabel, AppCompatTextView>, IPlatformThemeRefreshable
 	{
+		PlatformThemeTracker? _themeTracker;
+
 		// The font and kind of text that the line spacing of the last LineHeight mapping was computed for
 		(float FontSpacing, bool IsSpanned)? _lineHeightSource;
 
 		protected override AppCompatTextView CreatePlatformView()
 			=> new MauiTextView(Context);
+
+		// Uses the private protected hooks so LabelHandler does not gain new public overrides.
+		private protected override void OnConnectHandler(global::Android.Views.View platformView)
+		{
+			base.OnConnectHandler(platformView);
+
+			_themeTracker ??= new PlatformThemeTracker(RefreshPlatformTheme);
+			_themeTracker.Connect(platformView);
+		}
+
+		private protected override void OnDisconnectHandler(global::Android.Views.View platformView)
+		{
+			_themeTracker?.Disconnect();
+
+			base.OnDisconnectHandler(platformView);
+		}
+
+		void IPlatformThemeRefreshable.RefreshPlatformThemeIfNeeded() =>
+			_themeTracker?.RefreshIfNeeded();
+
+		void RefreshPlatformTheme()
+		{
+			var platformView = PlatformView;
+			var context = platformView.Context ?? Context;
+
+			using AppCompatTextView prototype = platformView is MauiMaterialTextView
+				? new MauiMaterialTextView(context)
+				: new MauiTextView(context);
+
+			platformView.ResetDefaultTextColors(prototype.TextColors);
+			platformView.SetLinkTextColor(prototype.LinkTextColors);
+			platformView.SetHighlightColor(prototype.HighlightColor);
+
+			UpdateValue(nameof(ITextStyle.TextColor));
+		}
 
 		public override void PlatformArrange(Rect frame)
 		{

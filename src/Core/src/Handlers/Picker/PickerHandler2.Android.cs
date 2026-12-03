@@ -3,13 +3,15 @@ using Android.Content.Res;
 using Android.Text;
 using Android.Text.Style;
 using Google.Android.Material.Dialog;
+using Google.Android.Material.TextField;
 using AppCompatAlertDialog = AndroidX.AppCompat.App.AlertDialog;
 using AResource = Android.Resource;
 
 namespace Microsoft.Maui.Handlers;
 
-public partial class PickerHandler2 : ViewHandler<IPicker, MauiMaterialPickerTextInputLayout>
+public partial class PickerHandler2 : ViewHandler<IPicker, MauiMaterialPickerTextInputLayout>, IPlatformThemeRefreshable
 {
+	PlatformThemeTracker? _themeTracker;
 	AppCompatAlertDialog? _dialog;
 	ColorStateList? _defaultHintTextColors;
 
@@ -52,6 +54,9 @@ public partial class PickerHandler2 : ViewHandler<IPicker, MauiMaterialPickerTex
 		platformView.Picker.Click += OnClick;
 
 		base.ConnectHandler(platformView);
+
+		_themeTracker ??= new PlatformThemeTracker(RefreshPlatformTheme);
+		_themeTracker.Connect(platformView);
 	}
 
 	protected override void DisconnectHandler(MauiMaterialPickerTextInputLayout platformView)
@@ -67,8 +72,30 @@ public partial class PickerHandler2 : ViewHandler<IPicker, MauiMaterialPickerTex
 		}
 
 		_defaultHintTextColors = null;
+		_themeTracker?.Disconnect();
 
 		base.DisconnectHandler(platformView);
+	}
+
+	void IPlatformThemeRefreshable.RefreshPlatformThemeIfNeeded() =>
+		_themeTracker?.RefreshIfNeeded();
+
+	void RefreshPlatformTheme()
+	{
+		var platformView = PlatformView;
+		var context = platformView.Context ?? Context;
+
+		// A plain layout is used as the prototype: MauiMaterialPicker registers picker listeners on creation.
+		using var prototype = new MauiMaterialTextInputLayout(context) { BoxBackgroundMode = TextInputLayout.BoxBackgroundOutline };
+		using var prototypeEditText = new MauiMaterialEditText(prototype.Context!);
+		prototype.AddView(prototypeEditText);
+
+		_defaultHintTextColors = prototype.DefaultHintTextColor;
+		PlatformThemeRefresh.RefreshTextInputLayout(platformView, prototype);
+
+		UpdateValue(nameof(IPicker.TextColor));
+		UpdateValue(nameof(IPicker.TitleColor));
+		UpdateValue(nameof(IView.Background));
 	}
 
 	public static void MapBackground(PickerHandler2 handler, IPicker picker)

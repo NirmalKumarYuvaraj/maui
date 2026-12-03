@@ -9,8 +9,10 @@ using static Android.Widget.TextView;
 
 namespace Microsoft.Maui.Handlers
 {
-	public partial class EntryHandler : ViewHandler<IEntry, MauiAppCompatEditText>
+	public partial class EntryHandler : ViewHandler<IEntry, MauiAppCompatEditText>, IPlatformThemeRefreshable
 	{
+		PlatformThemeTracker? _themeTracker;
+		Drawable? _defaultUnderline;
 		Drawable? _clearButtonDrawable;
 		bool _clearButtonVisible;
 		bool _set;
@@ -42,6 +44,10 @@ namespace Microsoft.Maui.Handlers
 			platformView.FocusChange += OnFocusedChange;
 			platformView.Touch += OnTouch;
 			platformView.EditorAction += OnEditorAction;
+
+			_defaultUnderline = platformView.Background;
+			_themeTracker ??= new PlatformThemeTracker(RefreshPlatformTheme);
+			_themeTracker.Connect(platformView);
 		}
 
 		protected override void DisconnectHandler(MauiAppCompatEditText platformView)
@@ -57,6 +63,26 @@ namespace Microsoft.Maui.Handlers
 				platformView.SelectionChanged -= OnSelectionChanged;
 
 			_set = false;
+
+			_themeTracker?.Disconnect();
+			_defaultUnderline = null;
+		}
+
+		void IPlatformThemeRefreshable.RefreshPlatformThemeIfNeeded() =>
+			_themeTracker?.RefreshIfNeeded();
+
+		void RefreshPlatformTheme()
+		{
+			var platformView = PlatformView;
+
+			_defaultUnderline = PlatformThemeRefresh.RefreshDefaultUnderline(platformView, _defaultUnderline);
+
+			using (var prototype = new MauiAppCompatEditText(platformView.Context ?? Context))
+				PlatformThemeRefresh.RefreshEditTextColors(platformView, prototype);
+
+			UpdateValue(nameof(ITextStyle.TextColor));
+			UpdateValue(nameof(IPlaceholder.PlaceholderColor));
+			UpdateValue(nameof(IView.Background));
 		}
 
 		void OnViewAttachedToWindow(object? sender, ViewAttachedToWindowEventArgs e)

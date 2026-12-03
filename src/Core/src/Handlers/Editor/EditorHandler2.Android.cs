@@ -1,4 +1,5 @@
 using System;
+using Android.Graphics.Drawables;
 using Android.Text;
 using Android.Views;
 using Android.Views.InputMethods;
@@ -7,8 +8,10 @@ using static Android.Views.View;
 
 namespace Microsoft.Maui.Handlers;
 
-public class EditorHandler2 : ViewHandler<IEditor, MauiMaterialEditText>
+public class EditorHandler2 : ViewHandler<IEditor, MauiMaterialEditText>, IPlatformThemeRefreshable
 {
+	PlatformThemeTracker? _themeTracker;
+	Drawable? _defaultUnderline;
 	bool _set;
 
 	public static PropertyMapper<IEditor, EditorHandler2> Mapper =
@@ -73,6 +76,10 @@ public class EditorHandler2 : ViewHandler<IEditor, MauiMaterialEditText>
 	{
 		platformView.TextChanged += OnTextChanged;
 		platformView.FocusChange += OnFocusChange;
+
+		_defaultUnderline = platformView.Background;
+		_themeTracker ??= new PlatformThemeTracker(RefreshPlatformTheme);
+		_themeTracker.Connect(platformView);
 	}
 
 	protected override void DisconnectHandler(MauiMaterialEditText platformView)
@@ -86,6 +93,27 @@ public class EditorHandler2 : ViewHandler<IEditor, MauiMaterialEditText>
 		}
 
 		_set = false;
+
+		_themeTracker?.Disconnect();
+		_defaultUnderline = null;
+	}
+
+	void IPlatformThemeRefreshable.RefreshPlatformThemeIfNeeded() =>
+		_themeTracker?.RefreshIfNeeded();
+
+	void RefreshPlatformTheme()
+	{
+		var platformView = PlatformView;
+		var context = platformView.Context ?? Context;
+
+		_defaultUnderline = PlatformThemeRefresh.RefreshDefaultUnderline(platformView, _defaultUnderline);
+
+		using (var prototype = new MauiMaterialEditText(context))
+			PlatformThemeRefresh.RefreshEditTextColors(platformView, prototype);
+
+		UpdateValue(nameof(ITextStyle.TextColor));
+		UpdateValue(nameof(IPlaceholder.PlaceholderColor));
+		UpdateValue(nameof(IView.Background));
 	}
 
 	public static void MapBackground(EditorHandler2 handler, IEditor editor)

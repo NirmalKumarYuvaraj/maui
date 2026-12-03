@@ -9,8 +9,10 @@ using AView = Android.Views.View;
 
 namespace Microsoft.Maui.Handlers
 {
-	public partial class ButtonHandler : ViewHandler<IButton, MaterialButton>
+	public partial class ButtonHandler : ViewHandler<IButton, MaterialButton>, IPlatformThemeRefreshable
 	{
+		PlatformThemeTracker? _themeTracker;
+
 		// The padding value has to be done here because in the Material Components,
 		// there is a minimum size of the buttons: 88dp x 48dp
 		// So, this is calculated:
@@ -54,6 +56,9 @@ namespace Microsoft.Maui.Handlers
 			// Capture Material theme defaults before MAUI property mapping is applied
 			_defaultTextColors = platformView.TextColors;
 
+			_themeTracker ??= new PlatformThemeTracker(RefreshPlatformTheme);
+			_themeTracker.Connect(platformView);
+
 			base.ConnectHandler(platformView);
 		}
 
@@ -70,9 +75,33 @@ namespace Microsoft.Maui.Handlers
 
 			_defaultTextColors = null;
 
+			_themeTracker?.Disconnect();
+
 			ImageSourceLoader.Reset();
 
 			base.DisconnectHandler(platformView);
+		}
+
+		void IPlatformThemeRefreshable.RefreshPlatformThemeIfNeeded() =>
+			_themeTracker?.RefreshIfNeeded();
+
+		void RefreshPlatformTheme()
+		{
+			var platformView = PlatformView;
+
+			using var prototype = new MauiMaterialButton(Context);
+
+			_defaultTextColors = prototype.TextColors;
+			platformView.RippleColor = prototype.RippleColor;
+
+			// A null tint list means MAUI replaced the default background with its own drawable,
+			// which the Background mapping below rebuilds from the current theme.
+			if (platformView.BackgroundTintList is not null)
+				platformView.BackgroundTintList = prototype.BackgroundTintList;
+
+			UpdateValue(nameof(ITextStyle.TextColor));
+			UpdateValue(nameof(IView.Background));
+			UpdateValue(nameof(IButtonStroke.StrokeColor));
 		}
 
 		// This is a Android-specific mapping

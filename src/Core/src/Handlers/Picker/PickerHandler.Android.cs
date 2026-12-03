@@ -11,8 +11,10 @@ using AResource = Android.Resource;
 
 namespace Microsoft.Maui.Handlers
 {
-	public partial class PickerHandler : ViewHandler<IPicker, MauiPicker>
+	public partial class PickerHandler : ViewHandler<IPicker, MauiPicker>, IPlatformThemeRefreshable
 	{
+		PlatformThemeTracker? _themeTracker;
+		Drawable? _defaultUnderline;
 		protected AppCompatAlertDialog? _dialog;
 		ColorStateList? _defaultHintTextColors;
 
@@ -27,12 +29,19 @@ namespace Microsoft.Maui.Handlers
 		{
 			platformView.Click += OnClick;
 
+			_defaultUnderline = platformView.Background;
+			_themeTracker ??= new PlatformThemeTracker(RefreshPlatformTheme);
+			_themeTracker.Connect(platformView);
+
 			base.ConnectHandler(platformView);
 		}
 
 		protected override void DisconnectHandler(MauiPicker platformView)
 		{
 			platformView.Click -= OnClick;
+
+			_themeTracker?.Disconnect();
+			_defaultUnderline = null;
 
 			if (_dialog != null)
 			{
@@ -43,6 +52,26 @@ namespace Microsoft.Maui.Handlers
 			}
 
 			base.DisconnectHandler(platformView);
+		}
+
+		void IPlatformThemeRefreshable.RefreshPlatformThemeIfNeeded() =>
+			_themeTracker?.RefreshIfNeeded();
+
+		void RefreshPlatformTheme()
+		{
+			var platformView = PlatformView;
+
+			_defaultUnderline = PlatformThemeRefresh.RefreshDefaultUnderline(platformView, _defaultUnderline);
+
+			using (var prototype = new MauiPicker(platformView.Context ?? Context))
+			{
+				PlatformThemeRefresh.RefreshEditTextColors(platformView, prototype);
+				_defaultHintTextColors = prototype.HintTextColors;
+			}
+
+			UpdateValue(nameof(ITextStyle.TextColor));
+			UpdateValue(nameof(IPicker.TitleColor));
+			UpdateValue(nameof(IView.Background));
 		}
 
 		// This is a Android-specific mapping

@@ -168,6 +168,8 @@ namespace Microsoft.Maui.Platform
 
 			MauiWindowInsetListener.FindListenerForView(this)?.ResetView(this);
 			_didSafeAreaEdgeConfigurationChange = true;
+
+			PlatformThemeRefresh.RefreshChildren(CrossPlatformLayout);
 		}
 
 		/// <summary>
