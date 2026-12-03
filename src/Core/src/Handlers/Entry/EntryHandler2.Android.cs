@@ -1,4 +1,5 @@
 ﻿using System;
+using Android.Content;
 using Android.Content.Res;
 using Android.Text;
 using Android.Views;
@@ -77,6 +78,7 @@ public class EntryHandler2 : ViewHandler<IEntry, MauiMaterialTextInputLayout>
 		platformView.ViewAttachedToWindow += OnViewAttachedToWindow;
 		platformView.EditText?.TextChanged += OnTextChanged;
 		platformView.EditText?.FocusChange += OnFocusedChange;
+		platformView.ThemeChanged += OnThemeChanged;
 
 		_clearButtonClickListener ??= new ClearButtonClickListener(this);
 		platformView.SetEndIconOnClickListener(_clearButtonClickListener);
@@ -87,6 +89,7 @@ public class EntryHandler2 : ViewHandler<IEntry, MauiMaterialTextInputLayout>
 	protected override void DisconnectHandler(MauiMaterialTextInputLayout platformView)
 	{
 		platformView.ViewAttachedToWindow -= OnViewAttachedToWindow;
+		platformView.ThemeChanged -= OnThemeChanged;
 
 		if (platformView.EditText is MauiMaterialEditText _editText)
 		{
@@ -102,6 +105,34 @@ public class EntryHandler2 : ViewHandler<IEntry, MauiMaterialTextInputLayout>
 		_clearButtonClickListener = null;
 
 		_defaultHintTextColors = null;
+	}
+
+	private void OnThemeChanged(object? sender, Configuration newConfig)
+	{
+		if (PlatformView is null || VirtualView is null)
+		{
+			return;
+		}
+		var platformView = PlatformView;
+
+		platformView.BoxStrokeColor = ColorHelper(PlatformView.Context, newConfig, Resource.Attribute.colorPrimary);
+
+		if (VirtualView is IEntry entry)
+		{
+			if (entry.TextColor is null)
+			{
+				platformView.EditText.SetTextColor(ColorHelper(PlatformView.Context, newConfig, Resource.Attribute.colorOnSurface));
+			}
+		}
+	}
+
+
+	// TODO : Need to move to commmon file
+	static int ColorHelper(Context? context, Configuration config, int attr)
+	{
+		using var configuredContext = context?.CreateConfigurationContext(config) ?? throw new InvalidOperationException("Failed to create configured context.");
+		configuredContext.SetTheme(Resource.Style.Maui_Material3_Theme_NoActionBar);
+		return configuredContext.GetThemeAttrColor(attr);
 	}
 
 	void OnViewAttachedToWindow(object? sender, ViewAttachedToWindowEventArgs e)

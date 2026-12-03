@@ -1,5 +1,5 @@
 ﻿#nullable enable
-Microsoft.Maui.Platform.MauiAppCompatEditText.ThemeChanged -> System.EventHandler?
-override Microsoft.Maui.Platform.MauiAppCompatEditText.OnConfigurationChanged(Android.Content.Res.Configuration? newConfig) -> void
+Microsoft.Maui.Platform.MauiMaterialTextInputLayout.ThemeChanged -> System.EventHandler<Android.Content.Res.Configuration!>?
+override Microsoft.Maui.Platform.MauiMaterialTextInputLayout.OnConfigurationChanged(Android.Content.Res.Configuration? newConfig) -> void
 *REMOVED*override Microsoft.Maui.Platform.NavigationViewFragment.OnCreateView(Android.Views.LayoutInflater! inflater, Android.Views.ViewGroup? container, Android.OS.Bundle? savedInstanceState) -> Android.Views.View!
 override Microsoft.Maui.Platform.NavigationViewFragment.OnCreateView(Android.Views.LayoutInflater? inflater, Android.Views.ViewGroup? container, Android.OS.Bundle? savedInstanceState) -> Android.Views.View!

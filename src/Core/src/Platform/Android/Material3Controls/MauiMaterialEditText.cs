@@ -1,5 +1,6 @@
 ﻿using System;
 using Android.Content;
+using Android.Content.Res;
 using Android.Runtime;
 using Android.Util;
 using Android.Views;
@@ -50,6 +51,8 @@ public class MauiMaterialEditText : TextInputEditText
 
 public class MauiMaterialTextInputLayout : TextInputLayout
 {
+	UiMode currentNightMode = UiMode.NightUndefined;
+	public event EventHandler<Configuration>? ThemeChanged;
 	public MauiMaterialTextInputLayout(Context context) : base(context)
 	{
 	}
@@ -82,5 +85,21 @@ public class MauiMaterialTextInputLayout : TextInputLayout
 		}
 
 		base.OnMeasure(widthMeasureSpec, heightMeasureSpec);
+	}
+
+	protected override void OnConfigurationChanged(Configuration? newConfig)
+	{
+		base.OnConfigurationChanged(newConfig);
+		if (newConfig is null)
+		{
+			return;
+		}
+
+		var newNightMode = newConfig.UiMode & UiMode.NightMask;
+		if (newNightMode != currentNightMode)
+		{
+			ThemeChanged?.Invoke(this, newConfig);
+			currentNightMode = newNightMode;
+		}
 	}
 }
