@@ -544,7 +544,8 @@ namespace Microsoft.Maui.Controls.Handlers
                 return;
             }
 
-            var fragmentManager = _parentFragment.ChildFragmentManager;
+            var fragmentManager = _parentFragment.ChildFragmentManager
+                ?? throw new InvalidOperationException("Child fragment manager cannot be null.");
             if (fragmentManager.IsStateSaved)
             {
                 return;

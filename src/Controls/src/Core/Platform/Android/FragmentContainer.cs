@@ -34,11 +34,15 @@ namespace Microsoft.Maui.Controls.Platform
 			_onCreateCallback = callback;
 		}
 
-		public override AView OnCreateView(LayoutInflater inflater, ViewGroup? container, Bundle? savedInstanceState)
+		public override AView OnCreateView(LayoutInflater? inflater, ViewGroup? container, Bundle? savedInstanceState)
 		{
+			ArgumentNullException.ThrowIfNull(inflater);
 			_parent = container ?? _parent;
 
-			_pageContainer = Page.ToPlatform(_mauiContext, RequireContext(), inflater, ChildFragmentManager);
+			_pageContainer = Page.ToPlatform(_mauiContext,
+				RequireContext() ?? throw new InvalidOperationException("Fragment context cannot be null."),
+				inflater,
+				ChildFragmentManager ?? throw new InvalidOperationException("Child fragment manager cannot be null."));
 			_adapterItemKey.SetToStableView();
 			_parent = _parent ?? (_pageContainer.Parent as ViewGroup);
 			_onCreateCallback?.Invoke(_pageContainer);

@@ -9,22 +9,22 @@ namespace Microsoft.Maui.Platform
 	{
 		public static FragmentTransaction RemoveEx(this FragmentTransaction fragmentTransaction, Fragment fragment)
 		{
-			return fragmentTransaction.Remove(fragment);
+			return fragmentTransaction.Remove(fragment) ?? throw new InvalidOperationException("Fragment transaction cannot be null.");
 		}
 
 		public static FragmentTransaction AddEx(this FragmentTransaction fragmentTransaction, int containerViewId, Fragment fragment)
 		{
-			return fragmentTransaction.Add(containerViewId, fragment);
+			return fragmentTransaction.Add(containerViewId, fragment) ?? throw new InvalidOperationException("Fragment transaction cannot be null.");
 		}
 
 		public static FragmentTransaction ReplaceEx(this FragmentTransaction fragmentTransaction, int containerViewId, Fragment fragment)
 		{
-			return fragmentTransaction.Replace(containerViewId, fragment);
+			return fragmentTransaction.Replace(containerViewId, fragment) ?? throw new InvalidOperationException("Fragment transaction cannot be null.");
 		}
 
 		public static FragmentTransaction HideEx(this FragmentTransaction fragmentTransaction, Fragment fragment)
 		{
-			return fragmentTransaction.Hide(fragment);
+			return fragmentTransaction.Hide(fragment) ?? throw new InvalidOperationException("Fragment transaction cannot be null.");
 		}
 
 		public static bool Contains(this FragmentManager fragmentManager, Fragment fragment)
@@ -36,17 +36,17 @@ namespace Microsoft.Maui.Platform
 
 		public static FragmentTransaction ShowEx(this FragmentTransaction fragmentTransaction, Fragment fragment)
 		{
-			return fragmentTransaction.Show(fragment);
+			return fragmentTransaction.Show(fragment) ?? throw new InvalidOperationException("Fragment transaction cannot be null.");
 		}
 
 		public static FragmentTransaction SetTransitionEx(this FragmentTransaction fragmentTransaction, int transit)
 		{
-			return fragmentTransaction.SetTransition(transit);
+			return fragmentTransaction.SetTransition(transit) ?? throw new InvalidOperationException("Fragment transaction cannot be null.");
 		}
 
 		public static FragmentTransaction SetReorderingAllowedEx(this FragmentTransaction fragmentTransaction, bool reorderingAllowed)
 		{
-			return fragmentTransaction.SetReorderingAllowed(reorderingAllowed);
+			return fragmentTransaction.SetReorderingAllowed(reorderingAllowed) ?? throw new InvalidOperationException("Fragment transaction cannot be null.");
 		}
 
 		public static int CommitAllowingStateLossEx(this FragmentTransaction fragmentTransaction)
@@ -61,7 +61,7 @@ namespace Microsoft.Maui.Platform
 
 		public static FragmentTransaction BeginTransactionEx(this FragmentManager fragmentManager)
 		{
-			return fragmentManager.BeginTransaction();
+			return fragmentManager.BeginTransaction() ?? throw new InvalidOperationException("Fragment transaction cannot be null.");
 		}
 
 		public static bool IsDestroyed(this FragmentManager? obj, Context? context)
@@ -115,18 +115,19 @@ namespace Microsoft.Maui.Platform
 				_context = context;
 			}
 
-			public override void OnFragmentDestroyed(FragmentManager fm, Fragment f)
+			public override void OnFragmentDestroyed(FragmentManager? fm, Fragment? f)
 			{
 				base.OnFragmentDestroyed(fm, f);
 				Disconnect();
 			}
 
-			public override void OnFragmentResumed(FragmentManager fm, Fragment f)
+			public override void OnFragmentResumed(FragmentManager? fm, Fragment? f)
 			{
 				base.OnFragmentResumed(fm, f);
 				var resume = _onResume;
 				Disconnect();
-				resume?.Invoke(fm);
+				if (resume is not null)
+					resume(fm ?? throw new InvalidOperationException("Fragment manager cannot be null."));
 			}
 
 			public void Disconnect()

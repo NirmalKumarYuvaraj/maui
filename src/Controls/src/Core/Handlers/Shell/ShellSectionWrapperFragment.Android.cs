@@ -1,4 +1,5 @@
 #nullable enable
+using System;
 using Android.OS;
 using Android.Views;
 using Android.Widget;
@@ -36,8 +37,9 @@ namespace Microsoft.Maui.Controls.Handlers
             base.OnCreate(null);
         }
 
-        public override AView OnCreateView(LayoutInflater inflater, ViewGroup? container, Bundle? savedInstanceState)
+        public override AView OnCreateView(LayoutInflater? inflater, ViewGroup? container, Bundle? savedInstanceState)
         {
+            ArgumentNullException.ThrowIfNull(inflater);
             // If restored without proper handler reference, return empty view
             if (_handler is null)
             {
@@ -57,7 +59,7 @@ namespace Microsoft.Maui.Controls.Handlers
             return _view;
         }
 
-        public override void OnViewCreated(AView view, Bundle? savedInstanceState)
+        public override void OnViewCreated(AView? view, Bundle? savedInstanceState)
         {
             base.OnViewCreated(view, savedInstanceState);
 

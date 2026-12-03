@@ -35,8 +35,9 @@ namespace Microsoft.Maui.Controls.Handlers
             _handler.SetParentFragment(this);
         }
 
-        public override AView OnCreateView(LayoutInflater inflater, ViewGroup? container, Bundle? savedInstanceState)
+        public override AView OnCreateView(LayoutInflater? inflater, ViewGroup? container, Bundle? savedInstanceState)
         {
+            ArgumentNullException.ThrowIfNull(inflater);
             // If restored without proper handler reference, return empty view.
             // The Shell infrastructure will recreate proper fragments after reconnecting.
             if (_handler is null)
@@ -63,7 +64,7 @@ namespace Microsoft.Maui.Controls.Handlers
             return rootView;
         }
 
-        public override void OnViewCreated(AView view, Bundle? savedInstanceState)
+        public override void OnViewCreated(AView? view, Bundle? savedInstanceState)
         {
             base.OnViewCreated(view, savedInstanceState);
 
@@ -75,7 +76,9 @@ namespace Microsoft.Maui.Controls.Handlers
 
             // Setup back button handling
             _backPressedCallback = new ShellBackPressedCallback(_handler, this);
-            RequireActivity().OnBackPressedDispatcher.AddCallback(ViewLifecycleOwner, _backPressedCallback);
+            var activity = RequireActivity() ?? throw new InvalidOperationException("Fragment activity cannot be null.");
+            var lifecycleOwner = ViewLifecycleOwner ?? throw new InvalidOperationException("View lifecycle owner cannot be null.");
+            activity.OnBackPressedDispatcher.AddCallback(lifecycleOwner, _backPressedCallback);
 
             // Setup the shared toolbar
             _handler.SetupToolbar();
@@ -252,8 +255,10 @@ namespace Microsoft.Maui.Controls.Handlers
                     // Forward to system by temporarily disabling this callback so the
                     // dispatcher falls through to the next handler in the chain
                     // (e.g., the Activity's default that finishes the app).
+                    var activity = _fragment.RequireActivity()
+                        ?? throw new InvalidOperationException("Fragment activity cannot be null.");
                     this.Enabled = false;
-                    _fragment.RequireActivity().OnBackPressedDispatcher.OnBackPressed();
+                    activity.OnBackPressedDispatcher.OnBackPressed();
                     this.Enabled = true;
                 }
             }

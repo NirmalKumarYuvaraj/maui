@@ -642,7 +642,11 @@ namespace Microsoft.Maui.Platform
 						.NavigatorProvider
 						.GetNavigator(Java.Lang.Class.FromType(typeof(FragmentNavigator)));
 
-				foreach (var fragment in _navHost.ChildFragmentManager.Fragments)
+				var childFragmentManager = _navHost.ChildFragmentManager
+					?? throw new InvalidOperationException("Child fragment manager cannot be null.");
+				var fragments = childFragmentManager.Fragments
+					?? throw new InvalidOperationException("Fragment list cannot be null.");
+				foreach (var fragment in fragments)
 				{
 					if (fragment is NavigationViewFragment nvf)
 					{
@@ -685,10 +689,13 @@ namespace Microsoft.Maui.Platform
 			#endregion
 
 			#region FragmentLifecycleCallbacks
-			public override void OnFragmentResumed(AndroidX.Fragment.App.FragmentManager fm, AndroidX.Fragment.App.Fragment f)
+			public override void OnFragmentResumed(AndroidX.Fragment.App.FragmentManager? fm, AndroidX.Fragment.App.Fragment? f)
 			{
 				if (_stackNavigationManager?.VirtualView == null)
 					return;
+
+				ArgumentNullException.ThrowIfNull(fm);
+				ArgumentNullException.ThrowIfNull(f);
 
 				if (_stackNavigationManager.OnResumeRequestedArgs is not null)
 				{
@@ -724,19 +731,20 @@ namespace Microsoft.Maui.Platform
 			}
 
 			public override void OnFragmentViewDestroyed(
-				AndroidX.Fragment.App.FragmentManager fm,
-				AndroidX.Fragment.App.Fragment f)
+				AndroidX.Fragment.App.FragmentManager? fm,
+				AndroidX.Fragment.App.Fragment? f)
 			{
 				if (_stackNavigationManager?.VirtualView == null)
 					return;
 
 				if (f is NavigationViewFragment pf)
-					_stackNavigationManager.OnNavigationViewFragmentDestroyed(fm, pf);
+					_stackNavigationManager.OnNavigationViewFragmentDestroyed(
+						fm ?? throw new InvalidOperationException("Fragment manager cannot be null."), pf);
 
 				base.OnFragmentViewDestroyed(fm, f);
 			}
 
-			public override void OnFragmentCreated(FragmentManager fm, Fragment f, Bundle? savedInstanceState)
+			public override void OnFragmentCreated(FragmentManager? fm, Fragment? f, Bundle? savedInstanceState)
 			{
 				if (f is NavigationViewFragment pf && _stackNavigationManager != null)
 					pf.NavigationManager = _stackNavigationManager;
@@ -744,7 +752,7 @@ namespace Microsoft.Maui.Platform
 				base.OnFragmentCreated(fm, f, savedInstanceState);
 			}
 
-			public override void OnFragmentPreCreated(FragmentManager fm, Fragment f, Bundle? savedInstanceState)
+			public override void OnFragmentPreCreated(FragmentManager? fm, Fragment? f, Bundle? savedInstanceState)
 			{
 				if (f is NavigationViewFragment pf && _stackNavigationManager != null)
 					pf.NavigationManager = _stackNavigationManager;
@@ -752,27 +760,27 @@ namespace Microsoft.Maui.Platform
 				base.OnFragmentPreCreated(fm, f, savedInstanceState);
 			}
 
-			public override void OnFragmentPreAttached(FragmentManager fm, Fragment f, Context context)
+			public override void OnFragmentPreAttached(FragmentManager? fm, Fragment? f, Context? context)
 			{
 				base.OnFragmentPreAttached(fm, f, context);
 			}
 
-			public override void OnFragmentStarted(FragmentManager fm, Fragment f)
+			public override void OnFragmentStarted(FragmentManager? fm, Fragment? f)
 			{
 				base.OnFragmentStarted(fm, f);
 			}
 
-			public override void OnFragmentAttached(FragmentManager fm, Fragment f, Context context)
+			public override void OnFragmentAttached(FragmentManager? fm, Fragment? f, Context? context)
 			{
 				base.OnFragmentAttached(fm, f, context);
 			}
 
-			public override void OnFragmentSaveInstanceState(FragmentManager fm, Fragment f, Bundle outState)
+			public override void OnFragmentSaveInstanceState(FragmentManager? fm, Fragment? f, Bundle? outState)
 			{
 				base.OnFragmentSaveInstanceState(fm, f, outState);
 			}
 
-			public override void OnFragmentViewCreated(FragmentManager fm, Fragment f, AView v, Bundle? savedInstanceState)
+			public override void OnFragmentViewCreated(FragmentManager? fm, Fragment? f, AView? v, Bundle? savedInstanceState)
 			{
 				base.OnFragmentViewCreated(fm, f, v, savedInstanceState);
 			}

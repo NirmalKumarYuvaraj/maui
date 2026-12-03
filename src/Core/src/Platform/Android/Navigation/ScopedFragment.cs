@@ -24,7 +24,7 @@ namespace Microsoft.Maui.Platform
 			base.OnViewStateRestored(savedInstanceState);
 		}
 
-		public override View OnCreateView(LayoutInflater inflater, ViewGroup? container, Bundle? savedInstanceState)
+		public override View OnCreateView(LayoutInflater? inflater, ViewGroup? container, Bundle? savedInstanceState)
 		{
 			// Fragments have the potential to "undestroy" if you reuse them
 			IsDestroyed = false;

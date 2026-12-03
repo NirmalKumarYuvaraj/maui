@@ -53,8 +53,9 @@ namespace Microsoft.Maui.Controls.Handlers
             base.OnCreate(null);
         }
 
-        public override AView OnCreateView(LayoutInflater inflater, ViewGroup? container, Bundle? savedInstanceState)
+        public override AView OnCreateView(LayoutInflater? inflater, ViewGroup? container, Bundle? savedInstanceState)
         {
+            ArgumentNullException.ThrowIfNull(inflater);
             // If this fragment was restored by FragmentManager without proper data,
             // return an empty view. The ViewPager2 adapter will recreate it properly.
             if (_shellContent is null || _mauiContext is null)
@@ -84,14 +85,16 @@ namespace Microsoft.Maui.Controls.Handlers
                 }
 
                 // Check if NavHostFragment needs recreation
-                var existingNavHost = ChildFragmentManager.FindFragmentById(_navigationContainerId);
+                var childFragmentManager = ChildFragmentManager
+                    ?? throw new InvalidOperationException("Child fragment manager cannot be null.");
+                var existingNavHost = childFragmentManager.FindFragmentById(_navigationContainerId);
                 if (existingNavHost is null && _stackNavigationManager is not null)
                 {
                     var recreatedNavHost = new MauiNavHostFragment()
                     {
                         StackNavigationManager = _stackNavigationManager
                     };
-                    ChildFragmentManager
+                    childFragmentManager
                         .BeginTransactionEx()
                         .AddEx(_navigationContainerId, recreatedNavHost)
                         .CommitNowAllowingStateLoss();
@@ -166,7 +169,9 @@ namespace Microsoft.Maui.Controls.Handlers
             }
 
             // Create StackNavigationManager with scoped context
-            var scopedContext = _mauiContext.MakeScoped(fragmentManager: ChildFragmentManager);
+            var childFragmentManager = ChildFragmentManager
+                ?? throw new InvalidOperationException("Child fragment manager cannot be null.");
+            var scopedContext = _mauiContext.MakeScoped(fragmentManager: childFragmentManager);
             _stackNavigationManager = _handler is not null
                 ? new ShellStackNavigationManager(scopedContext, _handler)
                 : new StackNavigationManager(scopedContext);
@@ -177,7 +182,7 @@ namespace Microsoft.Maui.Controls.Handlers
                 StackNavigationManager = _stackNavigationManager
             };
 
-            ChildFragmentManager
+            childFragmentManager
                 .BeginTransactionEx()
                 .AddEx(_navigationContainerId, navHostFragment)
                 .CommitNowAllowingStateLoss();

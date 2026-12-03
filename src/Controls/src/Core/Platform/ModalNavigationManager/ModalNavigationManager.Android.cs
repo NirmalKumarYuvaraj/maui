@@ -245,7 +245,8 @@ namespace Microsoft.Maui.Controls.Platform
 
 			public override global::Android.App.Dialog OnCreateDialog(Bundle? savedInstanceState)
 			{
-				var dialog = new CustomComponentDialog(RequireContext(), Theme);
+				var dialog = new CustomComponentDialog(
+					RequireContext() ?? throw new InvalidOperationException("Fragment context cannot be null."), Theme);
 
 				if (dialog is null || dialog.Window is null)
 					throw new InvalidOperationException($"{dialog} or {dialog?.Window} is null, and it's invalid");
@@ -390,7 +391,7 @@ namespace Microsoft.Maui.Controls.Platform
 				return navigationPage.BarBackgroundColor is null ? null : new SolidColorBrush(navigationPage.BarBackgroundColor);
 			}
 
-			public override AView OnCreateView(LayoutInflater inflater, ViewGroup? container, Bundle? savedInstanceState)
+			public override AView OnCreateView(LayoutInflater? inflater, ViewGroup? container, Bundle? savedInstanceState)
 			{
 				var modalContext = _mauiWindowContext
 					.MakeScoped(layoutInflater: inflater, fragmentManager: ChildFragmentManager, registerNewNavigationRoot: true);
@@ -467,7 +468,7 @@ namespace Microsoft.Maui.Controls.Platform
 					FirePresentationCompleted();
 			}
 
-			public override void OnDismiss(IDialogInterface dialog)
+			public override void OnDismiss(IDialogInterface? dialog)
 			{
 				_modal.Loaded -= OnModalLoaded;
 				_modal.PropertyChanged -= OnModalPagePropertyChanged;

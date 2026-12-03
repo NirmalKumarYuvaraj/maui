@@ -815,9 +815,9 @@ namespace Microsoft.Maui.Platform
 									return;
 
 								fm
-									.BeginTransaction()
-									.Remove(_viewFragment)
-									.SetReorderingAllowed(true)
+									.BeginTransactionEx()
+									.RemoveEx(_viewFragment)
+									.SetReorderingAllowedEx(true)
 									.Commit();
 
 								_viewFragment = null;
@@ -845,7 +845,7 @@ namespace Microsoft.Maui.Platform
 							fm
 								.BeginTransactionEx()
 								.ReplaceEx(Resource.Id.navigationlayout_content, _viewFragment)
-								.SetReorderingAllowed(true)
+								.SetReorderingAllowedEx(true)
 								.Commit();
 						});
 			}
@@ -863,7 +863,7 @@ namespace Microsoft.Maui.Platform
 
 			public Action ViewCreated { get; }
 
-			public override void OnViewCreated(AView view, Bundle? savedInstanceState)
+			public override void OnViewCreated(AView? view, Bundle? savedInstanceState)
 			{
 				base.OnViewCreated(view, savedInstanceState);
 				ViewCreated.Invoke();

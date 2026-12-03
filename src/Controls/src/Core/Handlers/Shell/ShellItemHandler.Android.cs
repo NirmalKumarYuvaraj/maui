@@ -145,8 +145,8 @@ namespace Microsoft.Maui.Controls.Handlers
             else
             {
                 _adapter = new ShellSectionFragmentAdapter(
-                    _parentFragment.ChildFragmentManager,
-                    _parentFragment.Lifecycle,
+                    _parentFragment.ChildFragmentManager ?? throw new InvalidOperationException("Child fragment manager cannot be null."),
+                    _parentFragment.Lifecycle ?? throw new InvalidOperationException("Fragment lifecycle cannot be null."),
                     shellSections,
                     _shellContext);
 

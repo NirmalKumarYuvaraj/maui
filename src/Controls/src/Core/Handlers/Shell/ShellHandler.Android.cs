@@ -241,16 +241,16 @@ namespace Microsoft.Maui.Controls.Handlers
             bool waitForResume = fragmentManager.IsStateSaved;
             _pendingFragment = fragmentManager.RunOrWaitForResume(context, (fm) =>
             {
-                var transaction = fm.BeginTransaction();
+                var transaction = fm.BeginTransactionEx();
 
                 if (animate)
                 {
-                    transaction.SetTransition((int)global::Android.App.FragmentTransit.FragmentOpen);
+                    transaction.SetTransitionEx((int)global::Android.App.FragmentTransit.FragmentOpen);
                 }
 
                 transaction
-                    .Replace(Resource.Id.navigationlayout_content, fragment)
-                    .SetReorderingAllowed(true);
+                    .ReplaceEx(Resource.Id.navigationlayout_content, fragment)
+                    .SetReorderingAllowedEx(true);
 
                 if (waitForResume)
                 {

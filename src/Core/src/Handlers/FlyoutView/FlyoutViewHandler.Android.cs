@@ -99,7 +99,7 @@ namespace Microsoft.Maui.Handlers
 								fm
 									.BeginTransactionEx()
 									.RemoveEx(_detailViewFragment)
-									.SetReorderingAllowed(true)
+									.SetReorderingAllowedEx(true)
 									.Commit();
 							});
 				}
@@ -112,9 +112,9 @@ namespace Microsoft.Maui.Handlers
 						{
 							_detailViewFragment = new ScopedFragment(VirtualView.Detail, MauiContext);
 							fm
-								.BeginTransaction()
-								.Replace(Resource.Id.navigationlayout_content, _detailViewFragment)
-								.SetReorderingAllowed(true)
+								.BeginTransactionEx()
+								.ReplaceEx(Resource.Id.navigationlayout_content, _detailViewFragment)
+								.SetReorderingAllowedEx(true)
 								.Commit();
 						});
 			}
