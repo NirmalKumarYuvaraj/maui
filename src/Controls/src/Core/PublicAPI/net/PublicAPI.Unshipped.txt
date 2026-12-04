@@ -1,2 +1,13 @@
 #nullable enable
+Microsoft.Maui.Controls.ColumnDefinition.SharedSizeGroup.get -> string?
+Microsoft.Maui.Controls.ColumnDefinition.SharedSizeGroup.set -> void
+Microsoft.Maui.Controls.RowDefinition.SharedSizeGroup.get -> string?
+Microsoft.Maui.Controls.RowDefinition.SharedSizeGroup.set -> void
+override Microsoft.Maui.Controls.Grid.OnParentChanged() -> void
+override Microsoft.Maui.Controls.Grid.OnParentSet() -> void
+~static Microsoft.Maui.Controls.Grid.GetIsSharedSizeScope(Microsoft.Maui.Controls.BindableObject bindable) -> bool
+~static Microsoft.Maui.Controls.Grid.SetIsSharedSizeScope(Microsoft.Maui.Controls.BindableObject bindable, bool value) -> void
 ~static Microsoft.Maui.Controls.ResourceDictionary.CreateMergedDictionary<T>(Microsoft.Maui.Controls.ResourceDictionary mergeTarget) -> T
+static readonly Microsoft.Maui.Controls.ColumnDefinition.SharedSizeGroupProperty -> Microsoft.Maui.Controls.BindableProperty!
+~static readonly Microsoft.Maui.Controls.Grid.IsSharedSizeScopeProperty -> Microsoft.Maui.Controls.BindableProperty
+static readonly Microsoft.Maui.Controls.RowDefinition.SharedSizeGroupProperty -> Microsoft.Maui.Controls.BindableProperty!

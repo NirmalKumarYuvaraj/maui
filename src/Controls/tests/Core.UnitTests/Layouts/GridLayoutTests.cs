@@ -76,6 +76,38 @@ namespace Microsoft.Maui.Controls.Core.UnitTests.Layouts
 			AssertInvalidated(handler);
 		}
 
+		[Fact]
+		public void SharedSizeGroupDefaultsToNullAndInvalidatesItsGridWhenChanged()
+		{
+			var grid = new Grid
+			{
+				ColumnDefinitions = new ColumnDefinitionCollection
+				{
+					new ColumnDefinition(GridLength.Auto)
+				}
+			};
+			var definition = grid.ColumnDefinitions[0];
+			var handler = ListenForInvalidation(grid);
+
+			Assert.Null(definition.SharedSizeGroup);
+			definition.SharedSizeGroup = "DescriptionColumn";
+
+			Assert.Equal("DescriptionColumn", definition.SharedSizeGroup);
+			AssertInvalidated(handler);
+		}
+
+		[Fact]
+		public void SharedSizeScopeAttachedPropertyIsNotInherited()
+		{
+			var scope = new VerticalStackLayout();
+			var child = new Grid();
+
+			Grid.SetIsSharedSizeScope(scope, true);
+
+			Assert.True(Grid.GetIsSharedSizeScope(scope));
+			Assert.False(Grid.GetIsSharedSizeScope(child));
+		}
+
 		[Theory]
 		[InlineData("Array")]
 		[InlineData("CopiedList")]

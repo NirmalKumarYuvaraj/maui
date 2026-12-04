@@ -10,6 +10,13 @@ namespace Microsoft.Maui.Controls
 		public static readonly BindableProperty HeightProperty = BindableProperty.Create(nameof(Height), typeof(GridLength), typeof(RowDefinition), GridLength.Star,
 			propertyChanged: (bindable, oldValue, newValue) => ((RowDefinition)bindable).OnSizeChanged());
 
+#nullable enable annotations
+		/// <summary>Bindable property for <see cref="SharedSizeGroup"/>.</summary>
+		public static readonly BindableProperty SharedSizeGroupProperty = BindableProperty.Create(
+			nameof(SharedSizeGroup), typeof(string), typeof(RowDefinition), null,
+			validateValue: static (bindable, value) => SharedSizeGroupName.IsValid(value as string),
+			propertyChanged: static (bindable, oldValue, newValue) => ((RowDefinition)bindable).OnSizeChanged());
+
 		/// <summary>Initializes a new <see cref="RowDefinition"/> with default height (<see cref="GridLength.Star"/>).</summary>
 		public RowDefinition()
 		{
@@ -27,6 +34,14 @@ namespace Microsoft.Maui.Controls
 			get { return (GridLength)GetValue(HeightProperty); }
 			set { SetValue(HeightProperty, value); }
 		}
+
+		/// <summary>Gets or sets the shared-size group for this row definition.</summary>
+		public string? SharedSizeGroup
+		{
+			get => (string?)GetValue(SharedSizeGroupProperty);
+			set => SetValue(SharedSizeGroupProperty, value);
+		}
+#nullable disable
 
 		internal double ActualHeight { get; set; }
 

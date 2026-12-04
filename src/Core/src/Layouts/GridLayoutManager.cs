@@ -11,29 +11,75 @@ namespace Microsoft.Maui.Layouts
 	public class GridLayoutManager : LayoutManager
 	{
 		GridStructure? _gridStructure;
+		readonly IGridLayoutSharedSize? _sharedSize;
 
 		public GridLayoutManager(IGridLayout layout) : base(layout)
 		{
 			Grid = layout;
 		}
 
+		internal GridLayoutManager(IGridLayout layout, IGridLayoutSharedSize sharedSize) : this(layout)
+		{
+			_sharedSize = sharedSize;
+		}
+
 		public IGridLayout Grid { get; }
 
 		public override Size Measure(double widthConstraint, double heightConstraint)
 		{
-			_gridStructure = new GridStructure(Grid, widthConstraint, heightConstraint);
+			GridStructure gridStructure;
+			if (_sharedSize is { } sharedSize)
+			{
+				sharedSize.OnMeasureConstraintsChanged(widthConstraint, heightConstraint);
 
-			var measuredWidth = _gridStructure.MeasuredGridWidth();
-			var measuredHeight = _gridStructure.MeasuredGridHeight();
+				bool hasSharedColumns = sharedSize.HasSharedSizes(isColumn: true);
+				bool hasSharedRows = sharedSize.HasSharedSizes(isColumn: false);
+				if (hasSharedColumns || hasSharedRows)
+				{
+					if (hasSharedColumns)
+					{
+						var columnProbe = new GridStructure(Grid, widthConstraint, heightConstraint, sharedSize,
+							ignoreSharedColumns: true);
+						columnProbe.ReportSharedSizes(sharedSize, isColumn: true);
+					}
 
-			return new Size(measuredWidth, measuredHeight);
+					if (hasSharedRows)
+					{
+						var rowProbe = new GridStructure(Grid, widthConstraint, heightConstraint, sharedSize,
+							ignoreSharedRows: true);
+						rowProbe.ReportSharedSizes(sharedSize, isColumn: false);
+					}
+
+					gridStructure = new GridStructure(Grid, widthConstraint, heightConstraint, sharedSize);
+				}
+				else
+				{
+					gridStructure = new GridStructure(Grid, widthConstraint, heightConstraint);
+				}
+			}
+			else
+			{
+				gridStructure = new GridStructure(Grid, widthConstraint, heightConstraint);
+			}
+
+			_gridStructure = gridStructure;
+
+			return new Size(gridStructure.MeasuredGridWidth(), gridStructure.MeasuredGridHeight());
 		}
 
 		public override Size ArrangeChildren(Rect bounds)
 		{
-			_gridStructure ??= new GridStructure(Grid, bounds.Width, bounds.Height);
+			if (_gridStructure is null)
+			{
+				if (_sharedSize is not null)
+					Measure(bounds.Width, bounds.Height);
+				else
+					_gridStructure = new GridStructure(Grid, bounds.Width, bounds.Height);
+			}
 
-			_gridStructure.PrepareForArrange(bounds.Size);
+			var gridStructure = _gridStructure
+				?? throw new InvalidOperationException("The Grid structure was not initialized before arrange.");
+			gridStructure.PrepareForArrange(bounds.Size);
 
 			foreach (var view in Grid)
 			{
@@ -42,11 +88,11 @@ namespace Microsoft.Maui.Layouts
 					continue;
 				}
 
-				var cell = _gridStructure.GetCellBoundsFor(view, bounds.Left, bounds.Top);
+				var cell = gridStructure.GetCellBoundsFor(view, bounds.Left, bounds.Top);
 				view.Arrange(cell);
 			}
 
-			var actual = new Size(_gridStructure.MeasuredGridWidth(), _gridStructure.MeasuredGridHeight());
+			var actual = new Size(gridStructure.MeasuredGridWidth(), gridStructure.MeasuredGridHeight());
 
 			return actual.AdjustForFill(bounds, Grid);
 		}
@@ -82,7 +128,8 @@ namespace Microsoft.Maui.Layouts
 
 			readonly Dictionary<SpanKey, Span> _spans = new();
 
-			public GridStructure(IGridLayout grid, double widthConstraint, double heightConstraint)
+			public GridStructure(IGridLayout grid, double widthConstraint, double heightConstraint,
+				IGridLayoutSharedSize? sharedSize = null, bool ignoreSharedColumns = false, bool ignoreSharedRows = false)
 			{
 				_grid = grid;
 
@@ -103,8 +150,8 @@ namespace Microsoft.Maui.Layouts
 				_columnSpacing = grid.ColumnSpacing;
 				_rowSpacing = grid.RowSpacing;
 
-				_rows = GridStructure.InitializeRows(grid.RowDefinitions);
-				_columns = GridStructure.InitializeColumns(grid.ColumnDefinitions);
+				_rows = GridStructure.InitializeRows(grid.RowDefinitions, sharedSize, ignoreSharedRows);
+				_columns = GridStructure.InitializeColumns(grid.ColumnDefinitions, sharedSize, ignoreSharedColumns);
 
 				_rowStarCount = CountStars(_rows);
 				_columnStarCount = CountStars(_columns);
@@ -144,6 +191,19 @@ namespace Microsoft.Maui.Layouts
 				MeasureCells();
 			}
 
+			public void ReportSharedSizes(IGridLayoutSharedSize sharedSize, bool isColumn)
+			{
+				var definitions = isColumn ? _columns : _rows;
+				for (int n = 0; n < definitions.Length; n++)
+				{
+					if (sharedSize.TryGetSharedSize(isColumn, n, out var gridLength, out _)
+						&& !gridLength.IsAbsolute)
+					{
+						sharedSize.ReportSharedSize(isColumn, n, definitions[n].MinimumSize);
+					}
+				}
+			}
+
 			static Definition[] Implied()
 			{
 				return
@@ -152,7 +212,8 @@ namespace Microsoft.Maui.Layouts
 				];
 			}
 
-			static Definition[] InitializeRows(IReadOnlyList<IGridRowDefinition> rowDefinitions)
+			static Definition[] InitializeRows(IReadOnlyList<IGridRowDefinition> rowDefinitions,
+				IGridLayoutSharedSize? sharedSize, bool ignoreSharedSize)
 			{
 				int count = rowDefinitions.Count;
 
@@ -167,13 +228,21 @@ namespace Microsoft.Maui.Layouts
 				for (int n = 0; n < count; n++)
 				{
 					var definition = rowDefinitions[n];
-					rows[n] = new Definition(definition.Height);
+					var height = definition.Height;
+					var sharedGridLength = height;
+					double sharedHeight = 0;
+					bool isShared = sharedSize is not null
+						&& sharedSize.TryGetSharedSize(isColumn: false, n, out sharedGridLength, out sharedHeight);
+					if (isShared)
+						height = sharedGridLength;
+					rows[n] = new Definition(height, isShared && !ignoreSharedSize ? sharedHeight : 0, isShared);
 				}
 
 				return rows;
 			}
 
-			static Definition[] InitializeColumns(IReadOnlyList<IGridColumnDefinition> columnDefinitions)
+			static Definition[] InitializeColumns(IReadOnlyList<IGridColumnDefinition> columnDefinitions,
+				IGridLayoutSharedSize? sharedSize, bool ignoreSharedSize)
 			{
 				int count = columnDefinitions.Count;
 
@@ -188,7 +257,14 @@ namespace Microsoft.Maui.Layouts
 				for (int n = 0; n < count; n++)
 				{
 					var definition = columnDefinitions[n];
-					definitions[n] = new Definition(definition.Width);
+					var width = definition.Width;
+					var sharedGridLength = width;
+					double sharedWidth = 0;
+					bool isShared = sharedSize is not null
+						&& sharedSize.TryGetSharedSize(isColumn: true, n, out sharedGridLength, out sharedWidth);
+					if (isShared)
+						width = sharedGridLength;
+					definitions[n] = new Definition(width, isShared && !ignoreSharedSize ? sharedWidth : 0, isShared);
 				}
 
 				return definitions;
@@ -1293,11 +1369,20 @@ namespace Microsoft.Maui.Layouts
 
 			public GridLength GridLength => _gridLength;
 
-			public Definition(GridLength gridLength)
+			public Definition(GridLength gridLength, double sharedSize = 0, bool isShared = false)
 			{
+				if (isShared && gridLength.IsStar)
+				{
+					gridLength = GridLength.Auto;
+				}
+
 				if (gridLength.IsAbsolute)
 				{
 					Size = gridLength.Value;
+				}
+				else if (isShared)
+				{
+					Size = sharedSize;
 				}
 
 				_gridLength = gridLength;

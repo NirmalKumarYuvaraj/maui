@@ -1,6 +1,7 @@
 #nullable disable
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using Microsoft.Maui.Layouts;
 
 namespace Microsoft.Maui.Controls
@@ -9,10 +10,32 @@ namespace Microsoft.Maui.Controls
 	[ContentProperty(nameof(Children))]
 	public class Grid : Layout, IGridLayout
 	{
+		static readonly ConditionalWeakTable<Element, SharedSizeScope> SharedSizeScopes = new();
 		static readonly ColumnDefinitionCollection DefaultColumnDefinitions = new(new ColumnDefinition { Width = GridLength.Star });
 		static readonly RowDefinitionCollection DefaultRowDefinitions = new(new RowDefinition { Height = GridLength.Star });
 
 		readonly Dictionary<IView, GridInfo> _viewInfo = new();
+		readonly List<Element> _scopeAncestors = new();
+		readonly HashSet<VisualElement> _sharedDescendants = new();
+		SharedSizeScope _sharedSizeScope;
+		bool _hasSharedDefinitions;
+		double _lastSharedWidthConstraint;
+		double _lastSharedHeightConstraint;
+		bool _hasSharedMeasureConstraints;
+
+		/// <summary>Bindable property for attached property <c>IsSharedSizeScope</c>.</summary>
+		public static readonly BindableProperty IsSharedSizeScopeProperty = BindableProperty.CreateAttached(
+			"IsSharedSizeScope", typeof(bool), typeof(Grid), false,
+			validateValue: (bindable, value) => bindable is VisualElement,
+			propertyChanged: SharedSizeScopeChanged);
+
+		/// <summary>Gets whether the specified element starts a Grid shared-size scope.</summary>
+		public static bool GetIsSharedSizeScope(BindableObject bindable)
+			=> (bool)bindable.GetValue(IsSharedSizeScopeProperty);
+
+		/// <summary>Sets whether the specified element starts a Grid shared-size scope.</summary>
+		public static void SetIsSharedSizeScope(BindableObject bindable, bool value)
+			=> bindable.SetValue(IsSharedSizeScopeProperty, value);
 
 		/// <summary>Bindable property for <see cref="ColumnDefinitions"/>.</summary>
 		public static readonly BindableProperty ColumnDefinitionsProperty = BindableProperty.Create(nameof(ColumnDefinitions),
@@ -133,6 +156,13 @@ namespace Microsoft.Maui.Controls
 		IReadOnlyList<IGridRowDefinition> IGridLayout.RowDefinitions => _rowDefs ??= new(RowDefinitions);
 		IReadOnlyList<IGridColumnDefinition> IGridLayout.ColumnDefinitions => _colDefs ??= new(ColumnDefinitions);
 
+		public Grid()
+		{
+			PropertyChanged += OnGridPropertyChanged;
+			DescendantAdded += OnSharedDescendantAdded;
+			DescendantRemoved += OnSharedDescendantRemoved;
+		}
+
 		/// <summary>Provides the interface for the bound property that gets or sets the ordered collection of <see cref="Microsoft.Maui.Controls.ColumnDefinition"/> objects that control the layout of columns in the <see cref="Microsoft.Maui.Controls.Grid"/>.</summary>
 		[System.ComponentModel.TypeConverter(typeof(ColumnDefinitionCollectionTypeConverter))]
 		public ColumnDefinitionCollection ColumnDefinitions
@@ -164,6 +194,20 @@ namespace Microsoft.Maui.Controls
 		{
 			get { return (double)GetValue(ColumnSpacingProperty); }
 			set { SetValue(ColumnSpacingProperty, value); }
+		}
+
+		protected override void OnParentSet()
+		{
+			base.OnParentSet();
+			RefreshSharedSizeScope();
+			RefreshScopeAncestors();
+		}
+
+		protected override void OnParentChanged()
+		{
+			base.OnParentChanged();
+			RefreshSharedSizeScope();
+			RefreshScopeAncestors();
 		}
 
 		/// <summary>
@@ -374,7 +418,30 @@ namespace Microsoft.Maui.Controls
 			base.OnUpdate(index, view, oldView);
 		}
 
-		protected override ILayoutManager CreateLayoutManager() => new GridLayoutManager(this);
+		protected override ILayoutManager CreateLayoutManager()
+			=> new GridLayoutManager(this, new SharedSizeLayoutAdapter(this));
+
+		sealed class SharedSizeLayoutAdapter : IGridLayoutSharedSize
+		{
+			readonly Grid _grid;
+
+			public SharedSizeLayoutAdapter(Grid grid)
+			{
+				_grid = grid;
+			}
+
+			public void OnMeasureConstraintsChanged(double widthConstraint, double heightConstraint)
+				=> _grid.OnSharedMeasureConstraintsChanged(widthConstraint, heightConstraint);
+
+			public bool HasSharedSizes(bool isColumn)
+				=> _grid.HasSharedSizes(isColumn);
+
+			public bool TryGetSharedSize(bool isColumn, int index, out GridLength gridLength, out double size)
+				=> _grid.TryGetSharedSize(isColumn, index, out gridLength, out size);
+
+			public void ReportSharedSize(bool isColumn, int index, double size)
+				=> _grid.ReportSharedSize(isColumn, index, size);
+		}
 
 		static void UpdateSizeChangedHandlers(BindableObject bindable, object oldValue, object newValue)
 		{
@@ -424,12 +491,319 @@ namespace Microsoft.Maui.Controls
 			_colDefs = null;
 
 			UpdateRowColumnBindingContexts();
+			_hasSharedDefinitions = ContainsSharedDefinitions();
+			_sharedSizeScope?.RefreshGrid(this);
+			UpdateSharedDescendantSubscriptions();
 
 			InvalidateMeasure();
 		}
 
+		static void SharedSizeScopeChanged(BindableObject bindable, object oldValue, object newValue)
+		{
+			if (bindable is not Element element)
+				return;
+
+			if ((bool)newValue)
+				SharedSizeScopes.GetValue(element, static owner => new SharedSizeScope(owner));
+
+			RefreshSharedSizeScopeSubtree(element);
+		}
+
+		static void RefreshSharedSizeScopeSubtree(Element element)
+		{
+			if (element is Grid grid)
+				grid.RefreshSharedSizeScope();
+
+			foreach (var descendant in ((IElementController)element).Descendants())
+			{
+				if (descendant is Grid descendantGrid)
+					descendantGrid.RefreshSharedSizeScope();
+			}
+		}
+
+		void RefreshSharedSizeScope()
+		{
+			SharedSizeScope scope = null;
+			for (Element current = this; current is not null; current = current.Parent)
+			{
+				if (GetIsSharedSizeScope(current))
+				{
+					scope = SharedSizeScopes.GetValue(current, static owner => new SharedSizeScope(owner));
+					break;
+				}
+			}
+
+			if (_sharedSizeScope == scope)
+			{
+				scope?.RefreshGrid(this);
+				UpdateSharedDescendantSubscriptions();
+				return;
+			}
+
+			_sharedSizeScope?.Unregister(this);
+			_sharedSizeScope = scope;
+			scope?.Register(this);
+			UpdateSharedDescendantSubscriptions();
+		}
+
+		void RefreshScopeAncestors()
+		{
+			for (int i = 0; i < _scopeAncestors.Count; i++)
+			{
+				_scopeAncestors[i].ParentChanged -= OnScopeAncestorChanged;
+				_scopeAncestors[i].PropertyChanged -= OnScopeAncestorPropertyChanged;
+			}
+
+			_scopeAncestors.Clear();
+			for (Element current = Parent; current is not null; current = current.Parent)
+			{
+				current.ParentChanged += OnScopeAncestorChanged;
+				current.PropertyChanged += OnScopeAncestorPropertyChanged;
+				_scopeAncestors.Add(current);
+			}
+		}
+
+		void OnScopeAncestorChanged(object sender, EventArgs e)
+		{
+			RefreshSharedSizeScope();
+			RefreshScopeAncestors();
+		}
+
+		void OnScopeAncestorPropertyChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
+		{
+			if (e.PropertyName == nameof(IsVisible))
+			{
+				_sharedSizeScope?.RefreshGrid(this);
+			}
+		}
+
+		void OnGridPropertyChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
+		{
+			if (e.PropertyName == nameof(IsVisible))
+			{
+				_sharedSizeScope?.RefreshGrid(this);
+			}
+		}
+
+		void OnSharedDescendantAdded(object sender, ElementEventArgs e)
+		{
+			if (_sharedSizeScope is not null && HasSharedDefinitions())
+				AddSharedDescendantSubscriptions(e.Element);
+		}
+
+		void OnSharedDescendantRemoved(object sender, ElementEventArgs e)
+		{
+			RemoveSharedDescendantSubscriptions(e.Element);
+		}
+
+		void AddSharedDescendantSubscriptions(Element root)
+		{
+			if (root is VisualElement visualElement)
+				AddSharedDescendantSubscription(visualElement);
+
+			foreach (var descendant in ((IElementController)root).Descendants())
+			{
+				if (descendant is VisualElement visualDescendant)
+					AddSharedDescendantSubscription(visualDescendant);
+			}
+		}
+
+		void AddSharedDescendantSubscription(VisualElement visualElement)
+		{
+			if (_sharedDescendants.Add(visualElement))
+				visualElement.MeasureInvalidated += OnSharedDescendantMeasureInvalidated;
+		}
+
+		void RemoveSharedDescendantSubscriptions(Element root)
+		{
+			if (root is VisualElement visualElement)
+				RemoveSharedDescendantSubscription(visualElement);
+
+			foreach (var descendant in ((IElementController)root).Descendants())
+			{
+				if (descendant is VisualElement visualDescendant)
+					RemoveSharedDescendantSubscription(visualDescendant);
+			}
+		}
+
+		void RemoveSharedDescendantSubscription(VisualElement visualElement)
+		{
+			if (_sharedDescendants.Remove(visualElement))
+				visualElement.MeasureInvalidated -= OnSharedDescendantMeasureInvalidated;
+		}
+
+		void OnSharedDescendantMeasureInvalidated(object sender, EventArgs e)
+		{
+			_sharedSizeScope?.ResetConvergenceTracking();
+			_sharedSizeScope?.InvalidateGrid(this);
+		}
+
+		void UpdateSharedDescendantSubscriptions()
+		{
+			bool shouldSubscribe = _sharedSizeScope is not null && HasSharedDefinitions();
+			if (!shouldSubscribe)
+			{
+				foreach (var descendant in _sharedDescendants)
+					descendant.MeasureInvalidated -= OnSharedDescendantMeasureInvalidated;
+
+				_sharedDescendants.Clear();
+				return;
+			}
+
+			foreach (var descendant in ((IElementController)this).Descendants())
+			{
+				if (descendant is VisualElement visualElement && _sharedDescendants.Add(visualElement))
+					visualElement.MeasureInvalidated += OnSharedDescendantMeasureInvalidated;
+			}
+		}
+
+		bool HasSharedDefinitions()
+			=> _hasSharedDefinitions;
+
+		bool ContainsSharedDefinitions()
+		{
+			for (int i = 0; i < ColumnDefinitions.Count; i++)
+			{
+				if (ColumnDefinitions[i].SharedSizeGroup is not null)
+					return true;
+			}
+
+			for (int i = 0; i < RowDefinitions.Count; i++)
+			{
+				if (RowDefinitions[i].SharedSizeGroup is not null)
+					return true;
+			}
+
+			return false;
+		}
+
+		internal int GetSharedDefinitionCount(bool isColumn)
+			=> isColumn ? ColumnDefinitions.Count : RowDefinitions.Count;
+
+		internal bool TryGetSharedDefinition(bool isColumn, int index, out string group, out GridLength gridLength)
+		{
+			int count = GetSharedDefinitionCount(isColumn);
+			if (index < 0 || index >= count)
+			{
+				group = null;
+				gridLength = GridLength.Auto;
+				return false;
+			}
+
+			if (isColumn)
+			{
+				var definition = ColumnDefinitions[index];
+				group = definition.SharedSizeGroup;
+				gridLength = definition.Width;
+			}
+			else
+			{
+				var definition = RowDefinitions[index];
+				group = definition.SharedSizeGroup;
+				gridLength = definition.Height;
+			}
+
+			return !string.IsNullOrEmpty(group);
+		}
+
+		internal object GetSharedDefinitionAt(bool isColumn, int index)
+			=> isColumn ? ColumnDefinitions[index] : RowDefinitions[index];
+
+		internal bool ContainsAnySharedGroup(IReadOnlyList<string> groups)
+		{
+			for (int i = 0; i < ColumnDefinitions.Count; i++)
+			{
+				var group = ColumnDefinitions[i].SharedSizeGroup;
+				if (group is not null && ContainsGroup(groups, group))
+					return true;
+			}
+
+			for (int i = 0; i < RowDefinitions.Count; i++)
+			{
+				var group = RowDefinitions[i].SharedSizeGroup;
+				if (group is not null && ContainsGroup(groups, group))
+					return true;
+			}
+
+			return false;
+		}
+
+		static bool ContainsGroup(IReadOnlyList<string> groups, string group)
+		{
+			for (int i = 0; i < groups.Count; i++)
+			{
+				if (StringComparer.Ordinal.Equals(groups[i], group))
+					return true;
+			}
+
+			return false;
+		}
+
+		bool HasSharedSizes(bool isColumn)
+		{
+			if (!_hasSharedDefinitions || _sharedSizeScope is null)
+				return false;
+
+			int count = GetSharedDefinitionCount(isColumn);
+			for (int i = 0; i < count; i++)
+			{
+				if (TryGetSharedDefinition(isColumn, i, out var group, out _)
+					&& group is not null
+					&& _sharedSizeScope.TryGetSharedSize(group, out _, out _))
+				{
+					return true;
+				}
+			}
+
+			return false;
+		}
+
+		void OnSharedMeasureConstraintsChanged(double widthConstraint, double heightConstraint)
+		{
+			if (!_hasSharedDefinitions || _sharedSizeScope is null)
+				return;
+
+			if (_hasSharedMeasureConstraints
+				&& _lastSharedWidthConstraint.Equals(widthConstraint)
+				&& _lastSharedHeightConstraint.Equals(heightConstraint))
+			{
+				return;
+			}
+
+			_hasSharedMeasureConstraints = true;
+			_lastSharedWidthConstraint = widthConstraint;
+			_lastSharedHeightConstraint = heightConstraint;
+			_sharedSizeScope.ResetConvergenceTracking();
+		}
+
+		bool TryGetSharedSize(bool isColumn, int index, out GridLength gridLength, out double size)
+		{
+			if (_sharedSizeScope is not null
+				&& TryGetSharedDefinition(isColumn, index, out var group, out _)
+				&& group is not null
+				&& _sharedSizeScope.TryGetSharedSize(group, out gridLength, out size))
+			{
+				return true;
+			}
+
+			gridLength = GridLength.Auto;
+			size = 0;
+			return false;
+		}
+
+		void ReportSharedSize(bool isColumn, int index, double size)
+		{
+			if (_sharedSizeScope is not null
+				&& TryGetSharedDefinition(isColumn, index, out var group, out _)
+				&& group is not null)
+			{
+				_sharedSizeScope.Report(this, isColumn, index, group, size);
+			}
+		}
+
 		protected override void InvalidateMeasure()
 		{
+			_sharedSizeScope?.ResetConvergenceTracking();
 			base.InvalidateMeasure();
 			(this as IView)?.InvalidateMeasure();
 		}
@@ -471,7 +845,12 @@ namespace Microsoft.Maui.Controls
 
 			for (int i = row; i < row + rowSpan && i < rowDefinitions.Count; i++)
 			{
-				GridLength height = rowDefinitions[i].Height;
+				var definition = rowDefinitions[i];
+				GridLength height = definition.Height;
+				if (_sharedSizeScope is not null && definition.SharedSizeGroup is not null && height.IsStar)
+				{
+					return false;
+				}
 
 				if (height.IsAuto)
 				{
@@ -501,7 +880,12 @@ namespace Microsoft.Maui.Controls
 
 			for (int i = col; i < col + colSpan && i < columnDefinitions.Count; i++)
 			{
-				GridLength width = columnDefinitions[i].Width;
+				var definition = columnDefinitions[i];
+				GridLength width = definition.Width;
+				if (_sharedSizeScope is not null && definition.SharedSizeGroup is not null && width.IsStar)
+				{
+					return false;
+				}
 
 				if (width.IsAuto)
 				{
