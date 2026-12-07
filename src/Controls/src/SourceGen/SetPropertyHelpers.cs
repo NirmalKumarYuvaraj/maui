@@ -988,6 +988,12 @@ static class SetPropertyHelpers
 			return true;
 		}
 
+		if (analysis.HasQualifiedStaticMembers && !analysis.HasLocalCaptures)
+		{
+			vn.Value = new Expression(analysis.TransformedExpression);
+			return false;
+		}
+
 		// Handle based on member location
 		switch (resolution.Location)
 		{
