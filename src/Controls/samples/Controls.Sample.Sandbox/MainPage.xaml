@@ -1,3 +1,30 @@
-﻿<ContentPage x:Class="Maui.Controls.Sample.MainPage"
-             xmlns:local="clr-namespace:Maui.Controls.Sample">
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="Maui.Controls.Sample.MainPage"
+             Title="PointerWheelChanged (#16130)">
+	<ScrollView>
+		<VerticalStackLayout Padding="20" Spacing="12">
+			<Label Text="Scroll the mouse wheel (or tilt / two-finger scroll) over the blue box. It zooms and the event details are shown below. Wheel over the green area to confirm the page still scrolls normally." />
+			<CheckBox x:Name="HandledCheckBox" IsChecked="True" />
+			<Label Text="Set e.Handled = true (prevents the enclosing ScrollView from scrolling on Windows)" />
+
+			<Border x:Name="ZoomTarget"
+					AutomationId="ZoomTarget"
+					HeightRequest="250"
+					BackgroundColor="LightBlue">
+				<Border.GestureRecognizers>
+					<PointerGestureRecognizer PointerWheelChanged="OnPointerWheelChanged" />
+				</Border.GestureRecognizers>
+				<Label x:Name="ZoomLabel" Text="Zoom me" FontSize="24"
+					   HorizontalOptions="Center" VerticalOptions="Center" />
+			</Border>
+
+			<Label x:Name="DeltaLabel" AutomationId="DeltaLabel" Text="DeltaX: - | DeltaY: -" />
+			<Label x:Name="PositionLabel" AutomationId="PositionLabel" Text="Position: -" />
+			<Label x:Name="CountLabel" AutomationId="CountLabel" Text="Events: 0" />
+
+			<BoxView HeightRequest="1200" Color="LightGreen" />
+		</VerticalStackLayout>
+	</ScrollView>
 </ContentPage>

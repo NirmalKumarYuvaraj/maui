@@ -622,6 +622,11 @@ namespace Microsoft.Maui.Controls.Platform
 
 			};
 
+			if (OperatingSystem.IsMacCatalystVersionAtLeast(13, 4))
+			{
+				result.Add(CreatePointerWheelRecognizer(weakRecognizer, weakEventTracker));
+			}
+
 			// For Mac Catalyst, add context menu interaction to detect right-clicks for PointerGestureRecognizer
 			// since right-click events don't come through the normal Presses* events
 			if (OperatingSystem.IsMacCatalyst() && 
@@ -634,6 +639,60 @@ namespace Microsoft.Maui.Controls.Platform
 			}
 
 			return result;
+		}
+
+		// Mac Catalyst delivers mouse wheel / trackpad scroll input as a pan with zero touches.
+		// The recognizer only begins when the PointerGestureRecognizer has wheel subscribers, and it
+		// recognizes simultaneously so that enclosing scroll views keep scrolling as before.
+		[SupportedOSPlatform("maccatalyst13.4")]
+		static UIPanGestureRecognizer CreatePointerWheelRecognizer(WeakReference weakRecognizer, WeakReference weakEventTracker)
+		{
+			CGPoint lastTranslation = CGPoint.Empty;
+
+			return new UIPanGestureRecognizer((UIPanGestureRecognizer pan) =>
+			{
+				if (pan.State == UIGestureRecognizerState.Began)
+				{
+					lastTranslation = CGPoint.Empty;
+				}
+				else if (pan.State != UIGestureRecognizerState.Changed)
+				{
+					return;
+				}
+
+				if (weakRecognizer.Target is not PointerGestureRecognizer pointerGestureRecognizer ||
+					weakEventTracker.Target is not GesturePlatformManager eventTracker ||
+					eventTracker._handler?.VirtualView is not View view)
+				{
+					return;
+				}
+
+				var translation = pan.TranslationInView(eventTracker.PlatformView);
+				var deltaX = translation.X - lastTranslation.X;
+				var deltaY = translation.Y - lastTranslation.Y;
+				lastTranslation = translation;
+
+				if (deltaX == 0 && deltaY == 0)
+				{
+					return;
+				}
+
+				var originPoint = pan.LocationInView(eventTracker.PlatformView);
+
+				// UIKit translation follows content movement; negate X so that positive DeltaX means scrolling right,
+				// matching the Windows tilt-wheel convention. Positive Y already maps to a forward wheel rotation.
+				pointerGestureRecognizer.SendPointerWheelChanged(view,
+					(relativeTo) => CalculatePosition(relativeTo, originPoint, weakRecognizer, weakEventTracker),
+					new PlatformPointerEventArgs(pan.View, pan),
+					-deltaX,
+					deltaY);
+			})
+			{
+				AllowedScrollTypesMask = UIScrollTypeMask.All,
+				MaximumNumberOfTouches = 0,
+				ShouldBegin = (g) => weakRecognizer.Target is PointerGestureRecognizer pgr && pgr.HasPointerWheelChangedSubscribers,
+				ShouldRecognizeSimultaneously = (g, o) => true
+			};
 		}
 
 		UITapGestureRecognizer? CreateTapRecognizer(
