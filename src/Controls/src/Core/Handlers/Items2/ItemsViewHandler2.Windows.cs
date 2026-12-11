@@ -312,6 +312,13 @@ public abstract class ItemsViewHandler2<TItemsView> : ViewHandler<TItemsView, WI
 		_itemFactory = null;
 		_nativeItemTemplate = null;
 
+		if (platformView is MauiItemsView supplementaryHost)
+		{
+			supplementaryHost.SetEmptyView(null, null);
+			supplementaryHost.SetHeader(null);
+			supplementaryHost.SetFooter(null);
+		}
+
 		// Clean up logical children for empty view, header, and footer to prevent memory leaks
 		if (_mauiEmptyView is not null && _emptyViewDisplayed)
 		{
@@ -1224,6 +1231,11 @@ public abstract class ItemsViewHandler2<TItemsView> : ViewHandler<TItemsView, WI
 				_ => ItemsViewExtensions.RealizeEmptyViewTemplate(emptyView, null, MauiContext!, ref _mauiEmptyView, ItemsView)
 			};
 
+		if (_mauiEmptyView is not null && _emptyView is not null)
+		{
+			_emptyView = ElementWrapper.CreateViewHost(_mauiEmptyView, _emptyView, isSupplementary: true);
+		}
+
 		// Remove old logical child before adding the new one to prevent leak
 		if (oldMauiEmptyView is not null && _emptyViewDisplayed)
 		{
@@ -1308,12 +1320,15 @@ public abstract class ItemsViewHandler2<TItemsView> : ViewHandler<TItemsView, WI
 				if (PlatformView is MauiItemsView mauiItemsView)
 				{
 					mauiItemsView.HeaderVisibility = WVisibility.Collapsed;
+					mauiItemsView.SetHeader(null);
 				}
 
 				if (_mauiHeader is not null)
 				{
 					ItemsView.RemoveLogicalChild(_mauiHeader);
 				}
+				_mauiHeader = null;
+				_header = null;
 				_headerDisplayed = false;
 			}
 			return;
@@ -1351,6 +1366,11 @@ public abstract class ItemsViewHandler2<TItemsView> : ViewHandler<TItemsView, WI
 		{
 			// This shouldn't happen due to null check above, but handle it safely
 			return;
+		}
+
+		if (_mauiHeader is not null && _header is not null)
+		{
+			_header = ElementWrapper.CreateViewHost(_mauiHeader, _header, isSupplementary: true);
 		}
 
 		ItemsViewExtensions.ApplyMauiLayoutProperties(_mauiHeader, _header);
@@ -1393,12 +1413,15 @@ public abstract class ItemsViewHandler2<TItemsView> : ViewHandler<TItemsView, WI
 				if (PlatformView is MauiItemsView mauiItemsView)
 				{
 					mauiItemsView.FooterVisibility = WVisibility.Collapsed;
+					mauiItemsView.SetFooter(null);
 				}
 
 				if (_mauiFooter is not null)
 				{
 					ItemsView.RemoveLogicalChild(_mauiFooter);
 				}
+				_mauiFooter = null;
+				_footer = null;
 				_footerDisplayed = false;
 			}
 			return;
@@ -1436,6 +1459,11 @@ public abstract class ItemsViewHandler2<TItemsView> : ViewHandler<TItemsView, WI
 		{
 			// This shouldn't happen due to null check above, but handle it safely
 			return;
+		}
+
+		if (_mauiFooter is not null && _footer is not null)
+		{
+			_footer = ElementWrapper.CreateViewHost(_mauiFooter, _footer, isSupplementary: true);
 		}
 
 		ItemsViewExtensions.ApplyMauiLayoutProperties(_mauiFooter, _footer);
