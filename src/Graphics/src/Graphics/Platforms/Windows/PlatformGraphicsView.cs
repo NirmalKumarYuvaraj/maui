@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Numerics;
 using Microsoft.Graphics.Canvas.UI.Xaml;
 #if NETFX_CORE
 using Windows.UI.Xaml;
@@ -120,13 +119,6 @@ namespace Microsoft.Maui.Graphics.Platform
 				if (MathF.Abs(adjustedScaleX - 1f) > scaleEpsilon || MathF.Abs(adjustedScaleY - 1f) > scaleEpsilon)
 				{
 					_canvas.Scale(adjustedScaleX, adjustedScaleY);
-				}
-
-				if (FlowDirection == FlowDirection.RightToLeft)
-				{
-					_canvas.ConcatenateTransform(
-						Matrix3x2.CreateScale(-1, 1) *
-						Matrix3x2.CreateTranslation(_dirty.Width, 0));
 				}
 
 				_drawable.Draw(_canvas, _dirty);

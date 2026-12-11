@@ -69,10 +69,10 @@ namespace Microsoft.Maui.Handlers
 		}
 
 		public static void MapFlowDirection(IShapeViewHandler handler, IShapeView shapeView)
-  		{
-			handler.PlatformView?.UpdateFlowDirection(shapeView);
-   			handler.PlatformView?.InvalidateShape(shapeView);
-  		}
+		{
+			ViewHandler.MapFlowDirection(handler, shapeView);
+			handler.PlatformView?.InvalidateShape(shapeView);
+		}
 #endif
 	}
 }

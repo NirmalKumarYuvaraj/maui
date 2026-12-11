@@ -194,13 +194,17 @@ namespace Microsoft.Maui.Controls
 		PathF IShape.PathForBounds(Rect bounds)
 		{
 			var path = new PathF();
+			var radius = CornerRadius;
+			var (topLeft, topRight, bottomLeft, bottomRight) =
+				((float)radius.TopLeft, (float)radius.TopRight, (float)radius.BottomLeft, (float)radius.BottomRight);
 
-			path.AppendRoundedRectangle(
-				bounds,
-				(float)CornerRadius.TopLeft,
-				(float)CornerRadius.TopRight,
-				(float)CornerRadius.BottomLeft,
-				(float)CornerRadius.BottomRight);
+			if (((IFlowDirectionController)this).EffectiveFlowDirection.IsRightToLeft())
+			{
+				(topLeft, topRight) = (topRight, topLeft);
+				(bottomLeft, bottomRight) = (bottomRight, bottomLeft);
+			}
+
+			path.AppendRoundedRectangle(bounds, topLeft, topRight, bottomLeft, bottomRight);
 
 			return path;
 		}

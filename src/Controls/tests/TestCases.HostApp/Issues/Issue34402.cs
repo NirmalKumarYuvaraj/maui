@@ -63,7 +63,16 @@ namespace Maui.Controls.Sample.Issues
 			graphicsViewRtlButton.Clicked += (s, e) =>
 			{
 				graphicsViewIsRtl = !graphicsViewIsRtl;
-				graphicsView.FlowDirection = graphicsViewIsRtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+
+				var direction = graphicsViewIsRtl
+					? FlowDirection.RightToLeft
+					: FlowDirection.LeftToRight;
+
+				graphicsView.FlowDirection = direction;
+
+				((TriangleDrawable)graphicsView.Drawable).FlowDirection = direction;
+
+				graphicsView.Invalidate();
 			};
 
 			Content = new VerticalStackLayout
@@ -83,21 +92,33 @@ namespace Maui.Controls.Sample.Issues
 
 		class TriangleDrawable : IDrawable
 		{
+			public FlowDirection FlowDirection { get; set; } = FlowDirection.LeftToRight;
+
 			public void Draw(ICanvas canvas, RectF dirtyRect)
 			{
 				canvas.StrokeColor = Colors.Black;
 				canvas.StrokeSize = 2;
 
-				// Right angle triangle fitted to the view bounds
 				float left = dirtyRect.Left + 10;
 				float right = dirtyRect.Right - 10;
 				float top = dirtyRect.Top + 10;
 				float bottom = dirtyRect.Bottom - 10;
 
 				PathF path = new PathF();
-				path.MoveTo(left, bottom);   // bottom-left
-				path.LineTo(right, bottom);  // bottom-right
-				path.LineTo(left, top);      // top-left
+
+				if (FlowDirection == FlowDirection.RightToLeft)
+				{
+					path.MoveTo(right, bottom);
+					path.LineTo(left, bottom);
+					path.LineTo(right, top);
+				}
+				else
+				{
+					path.MoveTo(left, bottom);
+					path.LineTo(right, bottom);
+					path.LineTo(left, top);
+				}
+
 				path.Close();
 
 				canvas.DrawPath(path);
