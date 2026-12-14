@@ -131,6 +131,11 @@ namespace Microsoft.Maui.Controls.Handlers.Items
 
 		protected virtual (int First, int Center, int Last) GetVisibleItemsIndex(RecyclerView recyclerView)
 		{
+			if (recyclerView.GetLayoutManager() is StaggeredGridLayoutManager)
+			{
+				return StaggeredLayoutManager.GetVisibleItems(recyclerView);
+			}
+
 			var firstVisibleItemIndex = -1;
 			var lastVisibleItemIndex = -1;
 			var centerItemIndex = -1;

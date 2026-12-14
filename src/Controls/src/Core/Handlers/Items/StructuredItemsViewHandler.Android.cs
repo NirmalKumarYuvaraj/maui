@@ -34,16 +34,28 @@ namespace Microsoft.Maui.Controls.Handlers.Items
 
 		public static void MapItemsLayout(StructuredItemsViewHandler<TItemsView> handler, StructuredItemsView itemsView)
 		{
+			StaggeredItemsLayout.ValidateConfiguration(itemsView);
 			if (handler.PlatformView is IMauiRecyclerView<TItemsView> recyclerView)
 			{
+				var nativeView = handler.PlatformView;
+				bool staggeredTransition = itemsView.ItemsLayout is StaggeredItemsLayout
+					|| recyclerView.ItemsLayout is StaggeredItemsLayout;
+				var anchor = staggeredTransition ? StaggeredLayoutManager.CaptureAnchor(nativeView) : (-1, 0);
 				recyclerView.UpdateAdapter();
 				recyclerView.UpdateScrollingMode();
 				recyclerView.UpdateLayoutManager();
+				if (staggeredTransition)
+				{
+					StaggeredLayoutManager.RestoreAnchor(nativeView, anchor);
+				}
 			}
 		}
 
 		public static void MapItemSizingStrategy(StructuredItemsViewHandler<TItemsView> handler, StructuredItemsView itemsView)
-			=> (handler.PlatformView as IMauiRecyclerView<TItemsView>)?.UpdateAdapter();
+		{
+			StaggeredItemsLayout.ValidateConfiguration(itemsView);
+			(handler.PlatformView as IMauiRecyclerView<TItemsView>)?.UpdateAdapter();
+		}
 
 		void UpdateHeaderFooter(bool isHeader)
 		{

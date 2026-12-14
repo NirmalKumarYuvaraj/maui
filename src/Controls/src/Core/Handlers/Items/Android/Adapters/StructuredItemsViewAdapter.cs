@@ -109,6 +109,9 @@ namespace Microsoft.Maui.Controls.Handlers.Items
 
 		public override void OnBindViewHolder(RecyclerView.ViewHolder holder, int position)
 		{
+			StaggeredLayoutManager.UpdateLayoutParameters(holder.ItemView,
+				ItemsView.ItemsLayout as StaggeredItemsLayout, IsHeader(position) || IsFooter(position));
+
 			if (IsHeader(position))
 			{
 				if (holder is TemplatedItemViewHolder templatedItemViewHolder)

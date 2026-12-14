@@ -8,7 +8,8 @@ namespace Microsoft.Maui.Controls
 	/// <see cref="ItemsLayout"/> is the abstract base class for item arrangement strategies used in <see cref="CollectionView"/> and <see cref="CarouselView"/>.
 	/// It defines common properties like <see cref="Orientation"/>, <see cref="SnapPointsType"/>, and <see cref="SnapPointsAlignment"/>
 	/// that control how items are laid out and how scrolling behaves.
-	/// Concrete implementations include <see cref="LinearItemsLayout"/> and <see cref="GridItemsLayout"/>.
+	/// Concrete implementations include <see cref="LinearItemsLayout"/>, <see cref="GridItemsLayout"/>,
+	/// and <see cref="StaggeredItemsLayout"/>.
 	/// </remarks>
 	public abstract class ItemsLayout : BindableObject, IItemsLayout
 	{

@@ -9,7 +9,8 @@ namespace Microsoft.Maui.Controls
 	/// </summary>
 	/// <remarks>
 	/// This type converter enables XAML shortcuts for common item layouts.
-	/// Supported string values: "VerticalList", "HorizontalList", "VerticalGrid,{span}", "HorizontalGrid,{span}".
+	/// Supported string values: "VerticalList", "HorizontalList", "VerticalGrid,{span}", "HorizontalGrid,{span}",
+	/// "VerticalStaggered,{span}", and "HorizontalStaggered,{span}". The span is optional and defaults to one.
 	/// </remarks>
 	public class ItemsLayoutTypeConverter : TypeConverter
 	{
@@ -29,6 +30,7 @@ namespace Microsoft.Maui.Controls
 
 			ItemsLayoutOrientation? orientation = default(ItemsLayoutOrientation?);
 			int identifierLength = 0;
+			bool staggered = false;
 
 			if (strValue == "VerticalList")
 			{
@@ -48,18 +50,30 @@ namespace Microsoft.Maui.Controls
 				orientation = ItemsLayoutOrientation.Horizontal;
 				identifierLength = "HorizontalGrid".Length;
 			}
+			else if (strValue.StartsWith("VerticalStaggered", StringComparison.Ordinal))
+			{
+				orientation = ItemsLayoutOrientation.Vertical;
+				identifierLength = "VerticalStaggered".Length;
+				staggered = true;
+			}
+			else if (strValue.StartsWith("HorizontalStaggered", StringComparison.Ordinal))
+			{
+				orientation = ItemsLayoutOrientation.Horizontal;
+				identifierLength = "HorizontalStaggered".Length;
+				staggered = true;
+			}
 
 			if (orientation.HasValue)
 			{
 				if (strValue.Length == identifierLength)
 				{
-					return new GridItemsLayout(orientation.Value);
+					return staggered ? new StaggeredItemsLayout(orientation.Value) : new GridItemsLayout(orientation.Value);
 				}
 				else if (strValue.Length > identifierLength + 1 && strValue[identifierLength] == ',')
 				{
 					var argument = strValue.Substring(identifierLength + 1);
 					var span = int.Parse(argument, NumberStyles.AllowLeadingWhite | NumberStyles.AllowTrailingWhite, CultureInfo.InvariantCulture);
-					return new GridItemsLayout(span, orientation.Value);
+					return staggered ? new StaggeredItemsLayout(span, orientation.Value) : new GridItemsLayout(span, orientation.Value);
 				}
 			}
 
@@ -76,6 +90,11 @@ namespace Microsoft.Maui.Controls
 			if (value is LinearItemsLayout && value == LinearItemsLayout.Horizontal)
 			{
 				return "HorizontalList";
+			}
+
+			if (value is StaggeredItemsLayout staggered)
+			{
+				return $"{staggered.Orientation}Staggered,{staggered.Span}";
 			}
 
 			if (value is GridItemsLayout gil)

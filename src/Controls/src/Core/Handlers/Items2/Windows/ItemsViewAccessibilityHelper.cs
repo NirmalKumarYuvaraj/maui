@@ -126,7 +126,7 @@ sealed class ItemsViewAccessibilityHelper
             return;
         }
 
-        _itemsView.StartBringItemIntoView(targetIndex, new BringIntoViewOptions
+        _itemsView.BringItemIntoView(targetIndex, new BringIntoViewOptions
         {
             AnimationDesired = false,
             VerticalAlignmentRatio = 0,
@@ -135,6 +135,14 @@ sealed class ItemsViewAccessibilityHelper
 
         // Cancel any previous pending callback before registering a new one.
         CancelPendingContainerPrepared();
+
+        // A custom layout can realize the target synchronously while bringing it
+        // into view, before the ContainerPrepared subscription below is installed.
+        if (repeater.TryGetElement(targetIndex) is ItemContainer realizedContainer)
+        {
+            QueueFocus(realizedContainer);
+            return;
+        }
 
         void OnContainerPrepared(int preparedIndex)
         {

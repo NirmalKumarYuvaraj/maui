@@ -100,6 +100,9 @@ namespace Microsoft.Maui.Controls.Handlers.Items2
 
 			var view = collectionView.DequeueReusableSupplementaryView(elementKind, reuseId, indexPath) as UICollectionReusableView;
 
+			if (view is ItemsViewCell2 itemsCell)
+				itemsCell.StaggeredScrollDirection = (ItemsViewLayout as StaggeredItemsViewLayout2)?.ScrollDirection;
+
 			switch (view)
 			{
 				case DefaultCell2 defaultCell:
@@ -117,6 +120,8 @@ namespace Microsoft.Maui.Controls.Handlers.Items2
 
 		private protected virtual void RegisterSupplementaryViews(UICollectionElementKindSection kind)
 		{
+			CollectionView.RegisterClassForSupplementaryView(typeof(StaggeredDefaultCell2),
+				kind, StaggeredDefaultCell2.ReuseId);
 			CollectionView.RegisterClassForSupplementaryView(typeof(HorizontalSupplementaryView2),
 				kind, HorizontalSupplementaryView2.ReuseId);
 			CollectionView.RegisterClassForSupplementaryView(typeof(HorizontalDefaultSupplementalView2),
@@ -184,6 +189,9 @@ namespace Microsoft.Maui.Controls.Handlers.Items2
 
 		string DetermineViewReuseId(DataTemplate template, object item)
 		{
+			if (ItemsViewLayout is StaggeredItemsViewLayout2 && template is null && item is not View)
+				return StaggeredDefaultCell2.ReuseId;
+
 			if (template == null)
 			{
 				if (item is View)
@@ -207,9 +215,22 @@ namespace Microsoft.Maui.Controls.Handlers.Items2
 		{
 			var emptyViewFrame = base.LayoutEmptyView();
 			var footerView = CollectionView.ViewWithTag(FooterTag);
+			bool staggeredHorizontal = ItemsViewLayout is StaggeredItemsViewLayout2 && IsHorizontal;
+			bool rtl = CollectionView.EffectiveUserInterfaceLayoutDirection == UIUserInterfaceLayoutDirection.RightToLeft;
+			if (staggeredHorizontal && rtl && emptyViewFrame.Width > 0 &&
+				CollectionView.ViewWithTag(HeaderTag) is UIView header)
+				header.Frame = new CGRect(emptyViewFrame.Right, header.Frame.Y, header.Frame.Width, header.Frame.Height);
 
 			if (footerView is not null)
 			{
+				if (staggeredHorizontal)
+				{
+					if (emptyViewFrame.Width > 0)
+					{
+						footerView.Frame = new CGRect(rtl ? 0 : emptyViewFrame.Right, footerView.Frame.Y, footerView.Frame.Width, footerView.Frame.Height);
+					}
+					return emptyViewFrame;
+				}
 				if (emptyViewFrame.Height > 0)
 					footerView.Frame = new CGRect(footerView.Frame.X, emptyViewFrame.Bottom, footerView.Frame.Width, footerView.Frame.Height);
 				else
@@ -221,6 +242,17 @@ namespace Microsoft.Maui.Controls.Handlers.Items2
 
 		protected override CGRect DetermineEmptyViewFrame()
 		{
+			if (ItemsViewLayout is StaggeredItemsViewLayout2 && IsHorizontal)
+			{
+				var header = CollectionView.ViewWithTag(HeaderTag);
+				var footer = CollectionView.ViewWithTag(FooterTag);
+				var headerWidth = header?.Frame.Width ?? 0;
+				var footerWidth = footer?.Frame.Width ?? 0;
+				bool rtl = CollectionView.EffectiveUserInterfaceLayoutDirection == UIUserInterfaceLayoutDirection.RightToLeft;
+				return new CGRect(rtl ? footerWidth : headerWidth, 0,
+					Math.Max(0, CollectionView.Bounds.Width - headerWidth - footerWidth), CollectionView.Bounds.Height);
+			}
+
 			nfloat headerHeight = 0;
 			var headerView = CollectionView.ViewWithTag(HeaderTag);
 

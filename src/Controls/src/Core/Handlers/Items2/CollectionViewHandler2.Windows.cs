@@ -48,6 +48,7 @@ public partial class CollectionViewHandler2 : ReorderableItemsViewHandler2<Reord
 
 	public static void MapIsGrouped(CollectionViewHandler2 handler, GroupableItemsView itemsView)
 	{
+		StaggeredItemsLayout.ValidateConfiguration(itemsView);
 		// When IsGrouped changes with GridItemsLayout, we need to recreate the layout
 		// because grouped grids use GroupableUniformGridLayout while ungrouped use UniformGridLayout
 		if (handler.Layout is GridItemsLayout)
@@ -70,6 +71,7 @@ public partial class CollectionViewHandler2 : ReorderableItemsViewHandler2<Reord
 
 	public static void MapItemSizingStrategy(CollectionViewHandler2 handler, ItemsView itemsView)
 	{
+		StaggeredItemsLayout.ValidateConfiguration(itemsView);
 		handler.InvalidateFirstItemSize();
 		handler.UpdateItemsSource();
 	}
@@ -261,6 +263,12 @@ public partial class CollectionViewHandler2 : ReorderableItemsViewHandler2<Reord
 
 	protected override void UpdateItemsSource()
 	{
+		if (((IElementHandler)this).VirtualView is null)
+			return;
+		StaggeredItemsLayout.ValidateConfiguration(VirtualView);
+		if (VirtualView.ItemsLayout is StaggeredItemsLayout specification &&
+			((IElementHandler)this).PlatformView is WItemsView { Layout: MauiStaggeredLayout nativeLayout })
+			nativeLayout.Update(specification);
 		if (PlatformView is not null && PlatformView is MauiItemsView mauiItemsView)
 		{
 			mauiItemsView.CancelPendingAccessibilityFocus();

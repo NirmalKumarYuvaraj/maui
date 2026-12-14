@@ -86,6 +86,10 @@ namespace Microsoft.Maui.Controls.Handlers.Items
 		{
 			_reportMeasure = new WeakReference(reportMeasure);
 			_pixelSize = size;
+			if (reportMeasure is null)
+			{
+				_retrieveStaticSize = null;
+			}
 		}
 
 		/// <summary>

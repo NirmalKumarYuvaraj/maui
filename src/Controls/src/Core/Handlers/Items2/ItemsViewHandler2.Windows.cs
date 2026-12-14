@@ -85,6 +85,7 @@ public abstract class ItemsViewHandler2<TItemsView> : ViewHandler<TItemsView, WI
 	{
 		LinearItemsLayout linearLayout => linearLayout.Orientation == ItemsLayoutOrientation.Horizontal,
 		GridItemsLayout gridLayout => gridLayout.Orientation == ItemsLayoutOrientation.Horizontal,
+		StaggeredItemsLayout staggeredLayout => staggeredLayout.Orientation == ItemsLayoutOrientation.Horizontal,
 		_ => false
 	};
 
@@ -606,6 +607,12 @@ public abstract class ItemsViewHandler2<TItemsView> : ViewHandler<TItemsView, WI
 			return;
 		}
 
+		// The staggered layout preserves the recommended visible anchor itself.
+		// Sending index zero here would discard that anchor on every source edit.
+		if (Layout is StaggeredItemsLayout &&
+			VirtualView.ItemsUpdatingScrollMode == ItemsUpdatingScrollMode.KeepItemsInView)
+			return;
+
 		// Collapsed views can be loaded without an ItemsRepeater; WinUI cannot scroll them.
 		if (!PlatformView.IsLoaded || PlatformView.Visibility != WVisibility.Visible)
 		{
@@ -672,12 +679,7 @@ public abstract class ItemsViewHandler2<TItemsView> : ViewHandler<TItemsView, WI
 
 					if (scrollIndex >= 0)
 					{
-						PlatformView.StartBringItemIntoView(scrollIndex, new BringIntoViewOptions()
-						{
-							AnimationDesired = false,
-							VerticalAlignmentRatio = AlignToEnd,
-							HorizontalAlignmentRatio = AlignToEnd
-						});
+						PerformScrollTo(PlatformView, scrollIndex, AlignToEnd, false);
 					}
 
 					_pendingScrollToIndex = -1;
@@ -717,7 +719,22 @@ public abstract class ItemsViewHandler2<TItemsView> : ViewHandler<TItemsView, WI
 
 	protected void UpdateItemsLayout()
 	{
+		if (((IElementHandler)this).VirtualView is null || ((IElementHandler)this).PlatformView is null)
+			return;
+
+		StaggeredItemsLayout.ValidateConfiguration(VirtualView);
+		var nativeLayout = CreateItemsLayout();
 		FindScrollViewer();
+
+		var platformView = PlatformView;
+		int anchorIndex = -1;
+		if (platformView.IsLoaded && _scrollViewer is { } scrollViewer &&
+			platformView.Layout is MauiStaggeredLayout previousLayout &&
+			!ReferenceEquals(previousLayout, nativeLayout) &&
+			(previousLayout.IsHorizontal ? scrollViewer.HorizontalOffset : scrollViewer.VerticalOffset) > 0)
+		{
+			anchorIndex = GetVisibleIndexes(advancing: false, horizontal: previousLayout.IsHorizontal).firstVisibleItemIndex;
+		}
 
 		// Unsubscribe from the old layout's property changes and subscribe to the new layout
 		_layoutPropertyChangedProxy?.Unsubscribe();
@@ -729,7 +746,7 @@ public abstract class ItemsViewHandler2<TItemsView> : ViewHandler<TItemsView, WI
 			_layoutPropertyChangedProxy = new WeakNotifyPropertyChangedProxy(Layout, _layoutPropertyChanged);
 		}
 
-		PlatformView.Layout = CreateItemsLayout();
+		PlatformView.Layout = nativeLayout;
 
 		// Update header/footer orientation
 		if (PlatformView is MauiItemsView mauiItemsView)
@@ -752,12 +769,34 @@ public abstract class ItemsViewHandler2<TItemsView> : ViewHandler<TItemsView, WI
 		UpdateHorizontalScrollBarVisibility();
 		UpdateEmptyView();
 		UpdateSnapPoints();
+
+		if (anchorIndex >= 0)
+		{
+			platformView.DispatcherQueue.TryEnqueue(() =>
+			{
+				if (ReferenceEquals(((IElementHandler)this).PlatformView, platformView) &&
+					ReferenceEquals(platformView.Layout, nativeLayout) && platformView.IsLoaded &&
+					anchorIndex < (_collectionViewSource?.View?.Count ?? 0))
+				{
+					PerformScrollTo(platformView, anchorIndex, AlignToStart, animated: false);
+				}
+			});
+		}
 	}
 
 	UI.Xaml.Controls.Layout CreateItemsLayout()
 	{
+		StaggeredItemsLayout.ValidateConfiguration(VirtualView);
 		switch (Layout)
 		{
+			case StaggeredItemsLayout staggeredItemsLayout:
+				if (((IElementHandler)this).PlatformView is WItemsView { Layout: MauiStaggeredLayout existing } &&
+					existing.IsHorizontal == IsLayoutHorizontal)
+				{
+					existing.Update(staggeredItemsLayout);
+					return existing;
+				}
+				return new MauiStaggeredLayout(staggeredItemsLayout);
 			case GridItemsLayout gridItemsLayout:
 				return CreateGridView(gridItemsLayout);
 			case LinearItemsLayout listItemsLayout:
@@ -902,6 +941,17 @@ public abstract class ItemsViewHandler2<TItemsView> : ViewHandler<TItemsView, WI
 
 	void LayoutPropertyChanged(object? sender, PropertyChangedEventArgs e)
 	{
+		if (((IElementHandler)this).VirtualView is null || ((IElementHandler)this).PlatformView is null ||
+			!ReferenceEquals(sender, Layout))
+			return;
+
+		StaggeredItemsLayout.ValidateConfiguration(VirtualView);
+		if (Layout is StaggeredItemsLayout staggered && PlatformView.Layout is MauiStaggeredLayout nativeStaggered)
+		{
+			nativeStaggered.Update(staggered);
+			return;
+		}
+
 		if (e.PropertyName == GridItemsLayout.SpanProperty.PropertyName)
 		{
 			UpdateItemsLayoutSpan();
@@ -1558,7 +1608,8 @@ public abstract class ItemsViewHandler2<TItemsView> : ViewHandler<TItemsView, WI
 		Element.SendScrolled(itemsViewScrolledEventArgs);
 
 		var remainingItemsThreshold = Element.RemainingItemsThreshold;
-		if (_collectionViewSource != null && remainingItemsThreshold > -1)
+		if (_collectionViewSource != null && remainingItemsThreshold > -1 &&
+			itemsViewScrolledEventArgs.LastVisibleItemIndex >= 0)
 		{
 			var itemsRemaining = _collectionViewSource.View.Count - 1 - itemsViewScrolledEventArgs.LastVisibleItemIndex;
 
@@ -1594,10 +1645,12 @@ public abstract class ItemsViewHandler2<TItemsView> : ViewHandler<TItemsView, WI
 		return args;
 	}
 
-	(int firstVisibleItemIndex, int lastVisibleItemIndex, int centerItemIndex) GetVisibleIndexes(bool advancing)
+	(int firstVisibleItemIndex, int lastVisibleItemIndex, int centerItemIndex) GetVisibleIndexes(bool advancing, bool? horizontal = null)
 	{
 		int firstVisibleItemIndex = -1;
 		int lastVisibleItemIndex = -1;
+		int geometricCenterIndex = -1;
+		double centerDistance = double.PositiveInfinity;
 
 		if (PlatformView is null || _scrollViewer is null)
 		{
@@ -1611,7 +1664,7 @@ public abstract class ItemsViewHandler2<TItemsView> : ViewHandler<TItemsView, WI
 		// which doesn't exist in our template — so it always returns -1.
 		// Instead, walk the realized ItemContainer children and check which ones
 		// are visible within the ScrollViewer viewport, similar to CV1's fallback approach.
-		bool isHorizontal = IsLayoutHorizontal;
+		bool isHorizontal = horizontal ?? IsLayoutHorizontal;
 
 		// Use ItemsRepeater.GetElementIndex to map each realized container back to its
 		// source-collection index. A naive per-container counter starting at 0 reports
@@ -1620,6 +1673,9 @@ public abstract class ItemsViewHandler2<TItemsView> : ViewHandler<TItemsView, WI
 		// list, which breaks Scrolled args and RemainingItemsThreshold math.
 		// GetElementIndex returns -1 for unrealized elements; those are skipped.
 		var repeater = (PlatformView as MauiItemsView)?.ItemsRepeaterControl;
+		bool isStaggered = Layout is StaggeredItemsLayout;
+		double viewportCenterX = _scrollViewer.ViewportWidth / 2;
+		double viewportCenterY = _scrollViewer.ViewportHeight / 2;
 
 		foreach (var container in PlatformView.GetChildren<ItemContainer>())
 		{
@@ -1634,7 +1690,7 @@ public abstract class ItemsViewHandler2<TItemsView> : ViewHandler<TItemsView, WI
 				continue;
 			}
 
-			if (IsElementVisibleInScrollViewer(container, _scrollViewer, isHorizontal))
+			if (IsElementVisibleInScrollViewer(container, _scrollViewer, isHorizontal, out var bounds))
 			{
 				if (firstVisibleItemIndex == -1 || index < firstVisibleItemIndex)
 				{
@@ -1645,21 +1701,36 @@ public abstract class ItemsViewHandler2<TItemsView> : ViewHandler<TItemsView, WI
 				{
 					lastVisibleItemIndex = index;
 				}
+
+				if (isStaggered)
+				{
+					double dx = bounds.X + bounds.Width / 2 - viewportCenterX;
+					double dy = bounds.Y + bounds.Height / 2 - viewportCenterY;
+					double distance = dx * dx + dy * dy;
+					if (distance < centerDistance || (distance == centerDistance && index < geometricCenterIndex))
+					{
+						centerDistance = distance;
+						geometricCenterIndex = index;
+					}
+				}
 			}
 		}
 
 		double center = (lastVisibleItemIndex + firstVisibleItemIndex) / 2.0;
 		int centerItemIndex = advancing ? (int)Math.Ceiling(center) : (int)Math.Floor(center);
 
-		return (firstVisibleItemIndex, lastVisibleItemIndex, centerItemIndex);
+		return (firstVisibleItemIndex, lastVisibleItemIndex,
+			isStaggered ? geometricCenterIndex : centerItemIndex);
 	}
 
 	/// <summary>
 	/// Checks whether a UI element is visible within the scroll viewer's viewport.
 	/// Uses coordinate transformation to compare element bounds against the viewport.
 	/// </summary>
-	static bool IsElementVisibleInScrollViewer(FrameworkElement element, ScrollViewer scrollViewer, bool isHorizontal)
+	static bool IsElementVisibleInScrollViewer(FrameworkElement element, ScrollViewer scrollViewer, bool isHorizontal,
+		out WRect elementBounds)
 	{
+		elementBounds = default;
 		if (element.Visibility != WVisibility.Visible)
 		{
 			return false;
@@ -1668,7 +1739,7 @@ public abstract class ItemsViewHandler2<TItemsView> : ViewHandler<TItemsView, WI
 		try
 		{
 			var transform = element.TransformToVisual(scrollViewer);
-			var elementBounds = transform.TransformBounds(
+			elementBounds = transform.TransformBounds(
 				new WRect(0, 0, element.ActualWidth, element.ActualHeight));
 			var viewportBounds = new WRect(
 				0, 0, scrollViewer.ActualWidth, scrollViewer.ActualHeight);
@@ -1762,12 +1833,20 @@ public abstract class ItemsViewHandler2<TItemsView> : ViewHandler<TItemsView, WI
 
 	void PerformScrollTo(WItemsView platformView, int index, double offset, bool animated)
 	{
-		platformView.StartBringItemIntoView(index, new BringIntoViewOptions()
+		if (((IElementHandler)this).VirtualView is null ||
+			!ReferenceEquals(((IElementHandler)this).PlatformView, platformView))
+			return;
+
+		var options = new BringIntoViewOptions()
 		{
 			AnimationDesired = animated,
 			VerticalAlignmentRatio = offset,
 			HorizontalAlignmentRatio = offset
-		});
+		};
+		if (platformView is MauiItemsView mauiItemsView)
+			mauiItemsView.BringItemIntoView(index, options);
+		else
+			platformView.StartBringItemIntoView(index, options);
 	}
 
 	/// <summary>

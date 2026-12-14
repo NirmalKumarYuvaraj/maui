@@ -7,6 +7,7 @@ namespace Microsoft.Maui.Controls.Handlers.Items
 	internal class PositionalSmoothScroller : LinearSmoothScroller
 	{
 		readonly ScrollToPosition _scrollToPosition;
+		internal bool ReverseHorizontalAlignment { get; set; }
 
 		public PositionalSmoothScroller(Context context, ScrollToPosition scrollToPosition) : base(context)
 		{
@@ -15,7 +16,7 @@ namespace Microsoft.Maui.Controls.Handlers.Items
 
 		protected override int VerticalSnapPreference => SnapPreference;
 
-		protected override int HorizontalSnapPreference => SnapPreference;
+		protected override int HorizontalSnapPreference => ReverseHorizontalAlignment ? -SnapPreference : SnapPreference;
 
 		public override int CalculateDtToFit(int viewStart, int viewEnd, int boxStart, int boxEnd, int snapPreference)
 		{

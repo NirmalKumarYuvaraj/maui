@@ -9,4 +9,16 @@ Microsoft.Maui.Controls.Platform.ModalNavigationPushOutcome
 Microsoft.Maui.Controls.Platform.ModalNavigationPushOutcome.Aborted = 1 -> Microsoft.Maui.Controls.Platform.ModalNavigationPushOutcome
 Microsoft.Maui.Controls.Platform.ModalNavigationPushOutcome.Invalidated = 2 -> Microsoft.Maui.Controls.Platform.ModalNavigationPushOutcome
 Microsoft.Maui.Controls.Platform.ModalNavigationPushOutcome.Published = 0 -> Microsoft.Maui.Controls.Platform.ModalNavigationPushOutcome
+Microsoft.Maui.Controls.StaggeredItemsLayout
+Microsoft.Maui.Controls.StaggeredItemsLayout.HorizontalItemSpacing.get -> double
+Microsoft.Maui.Controls.StaggeredItemsLayout.HorizontalItemSpacing.set -> void
+Microsoft.Maui.Controls.StaggeredItemsLayout.Span.get -> int
+Microsoft.Maui.Controls.StaggeredItemsLayout.Span.set -> void
+Microsoft.Maui.Controls.StaggeredItemsLayout.StaggeredItemsLayout(Microsoft.Maui.Controls.ItemsLayoutOrientation orientation) -> void
+Microsoft.Maui.Controls.StaggeredItemsLayout.StaggeredItemsLayout(int span, Microsoft.Maui.Controls.ItemsLayoutOrientation orientation) -> void
+Microsoft.Maui.Controls.StaggeredItemsLayout.VerticalItemSpacing.get -> double
+Microsoft.Maui.Controls.StaggeredItemsLayout.VerticalItemSpacing.set -> void
 ~static Microsoft.Maui.Controls.ResourceDictionary.CreateMergedDictionary<T>(Microsoft.Maui.Controls.ResourceDictionary mergeTarget) -> T
+static readonly Microsoft.Maui.Controls.StaggeredItemsLayout.HorizontalItemSpacingProperty -> Microsoft.Maui.Controls.BindableProperty!
+static readonly Microsoft.Maui.Controls.StaggeredItemsLayout.SpanProperty -> Microsoft.Maui.Controls.BindableProperty!
+static readonly Microsoft.Maui.Controls.StaggeredItemsLayout.VerticalItemSpacingProperty -> Microsoft.Maui.Controls.BindableProperty!

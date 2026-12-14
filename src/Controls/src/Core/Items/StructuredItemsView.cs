@@ -89,7 +89,8 @@ namespace Microsoft.Maui.Controls
 		/// </summary>
 		/// <value>An <see cref="IItemsLayout"/> that defines how items are arranged. The default is a vertical <see cref="LinearItemsLayout"/>.</value>
 		/// <remarks>
-		/// Use <see cref="LinearItemsLayout"/> for single-row or single-column layouts, or <see cref="GridItemsLayout"/> for multi-column grids.
+		/// Use <see cref="LinearItemsLayout"/> for single-row or single-column layouts, <see cref="GridItemsLayout"/> for multi-column grids,
+		/// or <see cref="StaggeredItemsLayout"/> for variable-length items in equal-sized lanes.
 		/// The layout determines the scrolling direction and how items are positioned relative to each other.
 		/// </remarks>
 		public IItemsLayout ItemsLayout

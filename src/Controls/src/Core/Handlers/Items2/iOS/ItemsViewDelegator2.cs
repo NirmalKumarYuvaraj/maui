@@ -38,6 +38,9 @@ namespace Microsoft.Maui.Controls.Handlers.Items2
 
 		public override void Scrolled(UIScrollView scrollView)
 		{
+			if (scrollView.Dragging && ItemsViewLayout is StaggeredItemsViewLayout2 staggeredLayout)
+				staggeredLayout.CancelScrollTo();
+
 			var (visibleItems, firstVisibleItemIndex, centerItemIndex, lastVisibleItemIndex) = GetVisibleItemsIndex();
 
 			var contentInset = scrollView.ContentInset;
@@ -157,6 +160,36 @@ namespace Microsoft.Maui.Controls.Handlers.Items2
 			var collectionView = ViewController?.CollectionView;
 			if (collectionView is null)
 				return default;
+
+			if (collectionView.CollectionViewLayout is StaggeredItemsViewLayout2)
+			{
+				var rect = collectionView.Bounds;
+				var cells = collectionView.VisibleCells;
+				NSIndexPath first = null, last = null, center = null;
+				double nearest = double.MaxValue;
+				for (int i = 0; i < cells.Length; i++)
+				{
+					var cell = cells[i];
+					if (!cell.Frame.IntersectsWith(rect))
+						continue;
+					var index = collectionView.IndexPathForCell(cell);
+					if (index is null)
+						continue;
+					if (first is null || index.Item < first.Item)
+						first = index;
+					if (last is null || index.Item > last.Item)
+						last = index;
+					double dx = cell.Frame.GetMidX() - rect.GetMidX();
+					double dy = cell.Frame.GetMidY() - rect.GetMidY();
+					double distance = dx * dx + dy * dy;
+					if (distance < nearest)
+					{
+						nearest = distance;
+						center = index;
+					}
+				}
+				return (first is not null, first, center, last);
+			}
 
 			// Sort visible item index paths by section and then by row for consistent order in both grouped and ungrouped sources
 			var indexPathsForVisibleItems = collectionView.IndexPathsForVisibleItems.OrderBy(x => x.Section).ThenBy(x => x.Row).ToList();

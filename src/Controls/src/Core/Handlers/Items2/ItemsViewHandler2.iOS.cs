@@ -86,6 +86,7 @@ namespace Microsoft.Maui.Controls.Handlers.Items2
 
 		public static void MapItemsSource(ItemsViewHandler2<TItemsView> handler, ItemsView itemsView)
 		{
+			StaggeredItemsLayout.ValidateConfiguration(itemsView);
 			MapItemsUpdatingScrollMode(handler, itemsView);
 #if MACCATALYST
 			// ItemsSource replacement: saved index may now resolve to different content even
@@ -207,6 +208,9 @@ namespace Microsoft.Maui.Controls.Handlers.Items2
 			}
 #endif
 
+			if (Controller.CollectionView.CollectionViewLayout is StaggeredItemsViewLayout2 staggeredLayout)
+				staggeredLayout.BeginScrollTo(indexPath, args.ScrollToPosition, args.IsAnimated);
+
 			Controller.CollectionView.ScrollToItem(indexPath,
 				scrollPosition, args.IsAnimated);
 
@@ -279,6 +283,20 @@ namespace Microsoft.Maui.Controls.Handlers.Items2
 
 		public override Size GetDesiredSize(double widthConstraint, double heightConstraint)
 		{
+			if (ItemsView is StructuredItemsView { ItemsLayout: StaggeredItemsLayout staggered })
+			{
+				IView view = VirtualView;
+				bool horizontal = staggered.Orientation == ItemsLayoutOrientation.Horizontal;
+				double crossConstraint = horizontal ? heightConstraint : widthConstraint;
+				double exact = horizontal ? view.Height : view.Width;
+				double maximum = horizontal ? view.MaximumHeight : view.MaximumWidth;
+				double minimum = horizontal ? view.MinimumHeight : view.MinimumWidth;
+				if (!double.IsFinite(crossConstraint) && (double.IsFinite(exact) || double.IsFinite(maximum)))
+					crossConstraint = ViewHandlerExtensions.ResolveConstraints(crossConstraint, exact, minimum, maximum);
+				if (!double.IsFinite(crossConstraint))
+					throw new NotSupportedException("StaggeredItemsLayout requires a finite cross-axis constraint. Constrain the CollectionView width for vertical scrolling or height for horizontal scrolling.");
+			}
+
 			var contentSize = Controller.GetSize();
 			contentSize = EnsureContentSizeForScrollDirection(widthConstraint, heightConstraint, contentSize);
 

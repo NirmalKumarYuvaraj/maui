@@ -39,6 +39,7 @@ namespace Microsoft.Maui.Controls.Handlers.Items
 
 		public void AnimateScrollToPosition(int index, ScrollToPosition scrollToPosition)
 		{
+			_pendingScrollAdjustment = null;
 			if (scrollToPosition == ScrollToPosition.MakeVisible)
 			{
 				// MakeVisible matches the Android default of SnapAny, so we can just use the default
@@ -51,6 +52,9 @@ namespace Microsoft.Maui.Controls.Handlers.Items
 				{
 					TargetPosition = index
 				};
+				smoothScroller.ReverseHorizontalAlignment =
+					_recyclerView.GetLayoutManager() is StaggeredGridLayoutManager
+					&& _recyclerView.LayoutDirection == global::Android.Views.LayoutDirection.Rtl;
 
 				// And kick off the scroll operation
 				_recyclerView.GetLayoutManager()?.StartSmoothScroll(smoothScroller);
@@ -59,6 +63,24 @@ namespace Microsoft.Maui.Controls.Handlers.Items
 
 		public void JumpScrollToPosition(int index, ScrollToPosition scrollToPosition, bool uniformSize = false)
 		{
+			_pendingScrollAdjustment = null;
+			if (_recyclerView.GetLayoutManager() is StaggeredGridLayoutManager staggered)
+			{
+				if (scrollToPosition == ScrollToPosition.MakeVisible)
+				{
+					_recyclerView.ScrollToPosition(index);
+				}
+				else
+				{
+					if (scrollToPosition != ScrollToPosition.Start)
+					{
+						_pendingScrollAdjustment = () => AdjustStaggeredScroll(index, scrollToPosition);
+					}
+					staggered.ScrollToPositionWithOffset(index, 0);
+				}
+				return;
+			}
+
 			if (scrollToPosition == ScrollToPosition.MakeVisible)
 			{
 				// MakeVisible is the default behavior, so we don't need to do anything special
@@ -114,6 +136,43 @@ namespace Microsoft.Maui.Controls.Handlers.Items
 
 			// Kick off the Scroll to get the item into view; once it's in view, the pending adjustment will kick in
 			_recyclerView.ScrollToPosition(index);
+		}
+
+		void AdjustStaggeredScroll(int index, ScrollToPosition position)
+		{
+			if (_recyclerView.GetLayoutManager() is not StaggeredGridLayoutManager manager)
+			{
+				_pendingScrollAdjustment = null;
+				return;
+			}
+
+			var view = manager.FindViewByPosition(index);
+			if (view is null)
+			{
+				return;
+			}
+
+			_pendingScrollAdjustment = null;
+			bool vertical = manager.Orientation == StaggeredGridLayoutManager.Vertical;
+			var parameters = view.LayoutParameters as global::Android.Views.ViewGroup.MarginLayoutParams;
+			// Use un-clipped decorated bounds: GetGlobalVisibleRect loses the offscreen part
+			// of a large or newly realized tile and gives incorrect Center/End offsets.
+			int start = vertical
+				? manager.GetDecoratedTop(view) - (parameters?.TopMargin ?? 0)
+				: manager.GetDecoratedLeft(view) - (parameters?.LeftMargin ?? 0);
+			int end = vertical
+				? manager.GetDecoratedBottom(view) + (parameters?.BottomMargin ?? 0)
+				: manager.GetDecoratedRight(view) + (parameters?.RightMargin ?? 0);
+			int viewportStart = vertical ? _recyclerView.PaddingTop : _recyclerView.PaddingLeft;
+			int viewportEnd = vertical
+				? _recyclerView.Height - _recyclerView.PaddingBottom
+				: _recyclerView.Width - _recyclerView.PaddingRight;
+			bool reverse = !vertical && _recyclerView.LayoutDirection == global::Android.Views.LayoutDirection.Rtl;
+			int offset = position == ScrollToPosition.Center
+				? (start + end - viewportStart - viewportEnd) / 2
+				: reverse ? start - viewportStart : end - viewportEnd;
+
+			_recyclerView.ScrollBy(vertical ? 0 : offset, vertical ? offset : 0);
 		}
 
 		ARect GetViewRect(int index)

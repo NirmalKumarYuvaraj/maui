@@ -9,6 +9,8 @@ namespace Microsoft.Maui.Controls.Handlers.Items2
 {
 	public abstract class ItemsViewCell2 : UICollectionViewCell
 	{
+		internal UICollectionViewScrollDirection? StaggeredScrollDirection { get; set; }
+
 		[Export("initWithFrame:")]
 		[Microsoft.Maui.Controls.Internals.Preserve(Conditional = true)]
 		protected ItemsViewCell2(CGRect frame) : base(frame)

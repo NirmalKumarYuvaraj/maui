@@ -12,6 +12,7 @@ namespace Microsoft.Maui.Controls.Handlers.Items
 
 		protected override ItemsViewLayout SelectLayout()
 		{
+			StaggeredItemsLayout.ValidateConfiguration(ItemsView, legacyHandler: true);
 			var itemSizingStrategy = ItemsView.ItemSizingStrategy;
 			var itemsLayout = ItemsView.ItemsLayout;
 

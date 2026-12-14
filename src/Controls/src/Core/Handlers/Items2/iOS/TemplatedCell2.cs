@@ -124,7 +124,14 @@ namespace Microsoft.Maui.Controls.Handlers.Items2
 		public override UICollectionViewLayoutAttributes PreferredLayoutAttributesFittingAttributes(
 			UICollectionViewLayoutAttributes layoutAttributes)
 		{
+			var allocatedSize = layoutAttributes.Size;
 			var preferredAttributes = base.PreferredLayoutAttributesFittingAttributes(layoutAttributes);
+			if (StaggeredScrollDirection is { } direction)
+			{
+				preferredAttributes.Size = direction == UICollectionViewScrollDirection.Horizontal
+					? new CGSize(preferredAttributes.Size.Width, allocatedSize.Height)
+					: new CGSize(allocatedSize.Width, preferredAttributes.Size.Height);
+			}
 
 			if (PlatformHandler?.VirtualView is { } virtualView)
 			{

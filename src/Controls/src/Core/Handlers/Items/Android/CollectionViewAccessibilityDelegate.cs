@@ -35,6 +35,17 @@ namespace Microsoft.Maui.Controls.Handlers.Items
         {
             base.OnInitializeAccessibilityNodeInfo(host, info);
 
+            if (info is not null && _recyclerView.GetLayoutManager() is StaggeredGridLayoutManager staggered)
+            {
+                int count = Math.Max(0, (_recyclerView.GetAdapter()?.ItemCount ?? 0) - _accessibilityMetadata.SupplementaryItemCount);
+                bool horizontal = staggered.Orientation == StaggeredGridLayoutManager.Horizontal;
+                info.SetCollectionInfo(CollectionInfo.Obtain(
+                    horizontal ? staggered.SpanCount : count,
+                    horizontal ? count : staggered.SpanCount,
+                    false, info.CollectionInfo?.SelectionMode ?? 0));
+                return;
+            }
+
             if (info is null || !_accessibilityMetadata.HasSupplementaryItems)
             {
                 return;
@@ -78,8 +89,12 @@ namespace Microsoft.Maui.Controls.Handlers.Items
 
         static bool IsHorizontal(RecyclerView recyclerView)
         {
-            return recyclerView.GetLayoutManager() is LinearLayoutManager linearLayoutManager
-                && linearLayoutManager.Orientation == LinearLayoutManager.Horizontal;
+            return recyclerView.GetLayoutManager() switch
+            {
+                LinearLayoutManager linear => linear.Orientation == LinearLayoutManager.Horizontal,
+                StaggeredGridLayoutManager staggered => staggered.Orientation == StaggeredGridLayoutManager.Horizontal,
+                _ => false
+            };
         }
 
         sealed class ItemAccessibilityDelegate : ItemDelegate
@@ -96,7 +111,7 @@ namespace Microsoft.Maui.Controls.Handlers.Items
                 base.OnInitializeAccessibilityNodeInfo(host, info);
 
                 var metadata = _parent._accessibilityMetadata;
-                if (host is null || info is null || !metadata.HasSupplementaryItems)
+                if (host is null || info is null)
                 {
                     return;
                 }
@@ -116,6 +131,18 @@ namespace Microsoft.Maui.Controls.Handlers.Items
 
                 var offset = metadata.GetNonDataItemsBefore(position);
                 var oldItemInfo = info.CollectionItemInfo;
+
+                if (recyclerView.GetLayoutManager() is StaggeredGridLayoutManager
+                    && host.LayoutParameters is StaggeredGridLayoutManager.LayoutParams parameters)
+                {
+                    bool horizontal = IsHorizontal(recyclerView);
+                    int dataIndex = position - offset;
+                    info.SetCollectionItemInfo(CollectionItemInfo.Obtain(
+                        horizontal ? parameters.SpanIndex : dataIndex, 1,
+                        horizontal ? dataIndex : parameters.SpanIndex, 1,
+                        false, oldItemInfo?.IsSelected ?? host.Selected));
+                    return;
+                }
 
                 if (offset == 0 || oldItemInfo is null)
                 {

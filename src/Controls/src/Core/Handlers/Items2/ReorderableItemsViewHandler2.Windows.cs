@@ -35,6 +35,10 @@ public partial class ReorderableItemsViewHandler2<TItemsView> : ItemsViewHandler
 	/// </summary>
 	public static void MapCanReorderItems(ReorderableItemsViewHandler2<TItemsView> handler, ReorderableItemsView itemsView)
 	{
+		StaggeredItemsLayout.ValidateConfiguration(itemsView);
+		if (itemsView.ItemsLayout is StaggeredItemsLayout specification &&
+			((IElementHandler)handler).PlatformView is WItemsView { Layout: MauiStaggeredLayout layout })
+			layout.Update(specification);
 		if (handler.PlatformView is MauiItemsView mauiItemsView)
 		{
 			mauiItemsView.SetMauiVirtualView(itemsView);

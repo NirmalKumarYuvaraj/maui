@@ -60,6 +60,8 @@ namespace Microsoft.Maui.Controls.Handlers.Items2
 		{
 			_itemsView = new(itemsView);
 			ItemsViewLayout = layout;
+			if (layout is StaggeredItemsViewLayout2 staggeredLayout)
+				ScrollDirection = staggeredLayout.ScrollDirection;
 		}
 
 		public void UpdateLayout(UICollectionViewLayout newLayout)
@@ -74,6 +76,10 @@ namespace Microsoft.Maui.Controls.Handlers.Items2
 				// Thanks to it, we can use OrthogonalScrollingBehavior.GroupPagingCentered to scroll the section horizontally.
 				// And even if CarouselView is vertically oriented, each section scrolls horizontally — which results in the carousel-style behavior.
 				ScrollDirection = compositionalLayout.Configuration.ScrollDirection;
+			}
+			else if (newLayout is StaggeredItemsViewLayout2 staggeredLayout)
+			{
+				ScrollDirection = staggeredLayout.ScrollDirection;
 			}
 
 			ItemsViewLayout = newLayout;
@@ -130,6 +136,9 @@ namespace Microsoft.Maui.Controls.Handlers.Items2
 			// We need to get the index path that is adjusted for the item source
 			// Some ItemsView like CarouselView have a loop feature that will make the index path different from the item source
 			var indexpathAdjusted = GetAdjustedIndexPathForItemSource(indexPath);
+
+			if (cell is ItemsViewCell2 itemsCell)
+				itemsCell.StaggeredScrollDirection = (ItemsViewLayout as StaggeredItemsViewLayout2)?.ScrollDirection;
 
 			if (cell is TemplatedCell2 TemplatedCell2)
 			{
@@ -563,6 +572,8 @@ namespace Microsoft.Maui.Controls.Handlers.Items2
 				return reuseId;
 			}
 
+			if (ItemsViewLayout is StaggeredItemsViewLayout2)
+				return StaggeredDefaultCell2.ReuseId;
 			return ScrollDirection == UICollectionViewScrollDirection.Horizontal ? HorizontalDefaultCell2.ReuseId : VerticalDefaultCell2.ReuseId;
 		}
 
@@ -571,6 +582,7 @@ namespace Microsoft.Maui.Controls.Handlers.Items2
 
 		protected virtual void RegisterViewTypes()
 		{
+			CollectionView.RegisterClassForCell(typeof(StaggeredDefaultCell2), StaggeredDefaultCell2.ReuseId);
 			CollectionView.RegisterClassForCell(typeof(HorizontalDefaultCell2), HorizontalDefaultCell2.ReuseId);
 			CollectionView.RegisterClassForCell(typeof(VerticalDefaultCell2), VerticalDefaultCell2.ReuseId);
 			CollectionView.RegisterClassForCell(typeof(HorizontalCell2), HorizontalCell2.ReuseId);

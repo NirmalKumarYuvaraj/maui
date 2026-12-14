@@ -97,6 +97,10 @@ namespace Microsoft.Maui.Controls.Handlers.Items2
 
 		public static void MapCanReorderItems(CollectionViewHandler2 handler, ReorderableItemsView itemsView)
 		{
+			StaggeredItemsLayout.ValidateConfiguration(itemsView);
+			if (itemsView?.ItemsLayout is StaggeredItemsLayout &&
+				handler.Controller?.CollectionView.CollectionViewLayout is not StaggeredItemsViewLayout2)
+				handler.UpdateLayout();
 			(handler.Controller as ReorderableItemsViewController2<ReorderableItemsView>)?.UpdateCanReorderItems();
 		}
 
@@ -120,6 +124,7 @@ namespace Microsoft.Maui.Controls.Handlers.Items2
 
 		public static void MapIsGrouped(CollectionViewHandler2 handler, GroupableItemsView itemsView)
 		{
+			StaggeredItemsLayout.ValidateConfiguration(itemsView);
 			handler.Controller?.UpdateItemsSource();
 			handler.UpdateLayout();
 		}
@@ -158,6 +163,8 @@ namespace Microsoft.Maui.Controls.Handlers.Items2
 		// Structured
 		protected override UICollectionViewLayout SelectLayout()
 		{
+			StaggeredItemsLayout.ValidateConfiguration(ItemsView);
+			UpdateItemsLayoutSubscription(ItemsView?.ItemsLayout);
 			var headerFooterInfo = new LayoutHeaderFooterInfo();
 			var groupInfo = new LayoutGroupingInfo();
 
@@ -186,6 +193,11 @@ namespace Microsoft.Maui.Controls.Handlers.Items2
 
 			var itemSizingStrategy = ItemsView.ItemSizingStrategy;
 			var itemsLayout = ItemsView.ItemsLayout;
+
+			if (itemsLayout is StaggeredItemsLayout staggeredItemsLayout)
+			{
+				return new StaggeredItemsViewLayout2(staggeredItemsLayout, headerFooterInfo);
+			}
 
 			if (itemsLayout is GridItemsLayout gridItemsLayout)
 			{
@@ -218,7 +230,9 @@ namespace Microsoft.Maui.Controls.Handlers.Items2
 
 		public static void MapItemsLayout(CollectionViewHandler2 handler, StructuredItemsView itemsView)
 		{
+			// Keep observing a rejected layout so correcting its snap settings can recover.
 			handler.UpdateItemsLayoutSubscription(itemsView.ItemsLayout);
+			StaggeredItemsLayout.ValidateConfiguration(itemsView);
 			handler.UpdateLayout();
 		}
 
@@ -251,6 +265,7 @@ namespace Microsoft.Maui.Controls.Handlers.Items2
 			}
 
 			_subscribedItemsLayout = newLayout;
+			_layoutPropertyCache?.Clear();
 
 			if (_subscribedItemsLayout is not null)
 			{
@@ -266,6 +281,9 @@ namespace Microsoft.Maui.Controls.Handlers.Items2
 			{
 				return;
 			}
+			if (VirtualView is null)
+				return;
+			StaggeredItemsLayout.ValidateConfiguration(VirtualView);
 
 			// Handle all layout-affecting property changes with caching
 			if (args.PropertyName == nameof(ItemsLayout.SnapPointsAlignment) ||
@@ -283,8 +301,8 @@ namespace Microsoft.Maui.Controls.Handlers.Items2
 					!Equals(cachedValue, newValue))
 				{
 					// Update cache and trigger layout update
-					_layoutPropertyCache[args.PropertyName] = newValue;
 					UpdateLayout();
+					_layoutPropertyCache[args.PropertyName] = newValue;
 				}
 			}
 		}
@@ -293,6 +311,11 @@ namespace Microsoft.Maui.Controls.Handlers.Items2
 		{
 			return propertyName switch
 			{
+				nameof(StaggeredItemsLayout.Span) when itemsLayout is StaggeredItemsLayout staggered => staggered.Span,
+				nameof(StaggeredItemsLayout.HorizontalItemSpacing) when itemsLayout is StaggeredItemsLayout staggered => staggered.HorizontalItemSpacing,
+				nameof(StaggeredItemsLayout.VerticalItemSpacing) when itemsLayout is StaggeredItemsLayout staggered => staggered.VerticalItemSpacing,
+				nameof(ItemsLayout.SnapPointsAlignment) when itemsLayout is StaggeredItemsLayout staggered => staggered.SnapPointsAlignment,
+				nameof(ItemsLayout.SnapPointsType) when itemsLayout is StaggeredItemsLayout staggered => staggered.SnapPointsType,
 				nameof(GridItemsLayout.Span) when itemsLayout is GridItemsLayout grid => grid.Span,
 				nameof(GridItemsLayout.HorizontalItemSpacing) when itemsLayout is GridItemsLayout grid => grid.HorizontalItemSpacing,
 				nameof(GridItemsLayout.VerticalItemSpacing) when itemsLayout is GridItemsLayout grid => grid.VerticalItemSpacing,

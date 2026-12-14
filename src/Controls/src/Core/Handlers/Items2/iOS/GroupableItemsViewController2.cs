@@ -248,6 +248,8 @@ namespace Microsoft.Maui.Controls.Handlers.Items2
 
 		internal void HandleScrollAnimationEnded()
 		{
+			if (ItemsViewLayout is StaggeredItemsViewLayout2 staggeredLayout)
+				staggeredLayout.CompleteScrollAnimation();
 			_scrollAnimationEndedCallback?.Invoke();
 			_scrollAnimationEndedCallback = null;
 		}

@@ -11,11 +11,13 @@ namespace Microsoft.Maui.Controls.Handlers.Items
 	public class EmptyViewAdapter : RecyclerView.Adapter
 	{
 		double _headerHeight;
+		double _headerWidth;
 		int _headerViewType;
 		object _headerView;
 		DataTemplate _headerViewTemplate;
 
 		double _footerHeight;
+		double _footerWidth;
 		int _footerViewType;
 		object _footerView;
 		DataTemplate _footerViewTemplate;
@@ -35,7 +37,7 @@ namespace Microsoft.Maui.Controls.Handlers.Items
 			{
 				_headerView = value;
 				_headerViewType = NextViewType();
-				UpdateHeaderFooterHeight(_headerView, true);
+				UpdateHeaderFooterHeight(_headerViewTemplate ?? _headerView, true);
 			}
 		}
 
@@ -46,7 +48,7 @@ namespace Microsoft.Maui.Controls.Handlers.Items
 			{
 				_headerViewTemplate = value;
 				_headerViewType = NextViewType();
-				UpdateHeaderFooterHeight(_headerViewTemplate, true);
+				UpdateHeaderFooterHeight(_headerViewTemplate ?? _headerView, true);
 			}
 		}
 
@@ -57,7 +59,7 @@ namespace Microsoft.Maui.Controls.Handlers.Items
 			{
 				_footerView = value;
 				_footerViewType = NextViewType();
-				UpdateHeaderFooterHeight(_footerView, false);
+				UpdateHeaderFooterHeight(_footerViewTemplate ?? _footerView, false);
 			}
 		}
 
@@ -68,7 +70,7 @@ namespace Microsoft.Maui.Controls.Handlers.Items
 			{
 				_footerViewTemplate = value;
 				_footerViewType = NextViewType();
-				UpdateHeaderFooterHeight(_footerViewTemplate, false);
+				UpdateHeaderFooterHeight(_footerViewTemplate ?? _footerView, false);
 			}
 		}
 
@@ -132,6 +134,9 @@ namespace Microsoft.Maui.Controls.Handlers.Items
 
 		public override void OnBindViewHolder(RecyclerView.ViewHolder holder, int position)
 		{
+			StaggeredLayoutManager.UpdateLayoutParameters(holder.ItemView,
+				(ItemsView as StructuredItemsView)?.ItemsLayout as StaggeredItemsLayout, fullSpan: true);
+
 			if (IsHeader(position))
 			{
 				if (holder is TemplatedItemViewHolder templatedItemViewHolder)
@@ -293,6 +298,10 @@ namespace Microsoft.Maui.Controls.Handlers.Items
 				return height;
 
 			var headerFooterHeight = parent.Context.ToPixels(_headerHeight + _footerHeight);
+			if (ItemsView is StructuredItemsView { ItemsLayout: StaggeredItemsLayout })
+			{
+				return Math.Max(0, height - (int)headerFooterHeight);
+			}
 			return Math.Abs((int)(height - headerFooterHeight));
 		}
 
@@ -303,13 +312,28 @@ namespace Microsoft.Maui.Controls.Handlers.Items
 			if (width <= 0)
 				width = parent.MeasuredWidth;
 
+			if (ItemsView is StructuredItemsView { ItemsLayout: StaggeredItemsLayout { Orientation: ItemsLayoutOrientation.Horizontal } })
+			{
+				return Math.Max(0, width - (int)parent.Context.ToPixels(_headerWidth + _footerWidth));
+			}
+
 			return width;
 		}
 
 		void UpdateHeaderFooterHeight(object item, bool isHeader)
 		{
 			if (item == null)
+			{
+				if (isHeader)
+				{
+					_headerHeight = _headerWidth = 0;
+				}
+				else
+				{
+					_footerHeight = _footerWidth = 0;
+				}
 				return;
+			}
 
 			var size = Size.Zero;
 
@@ -355,6 +379,17 @@ namespace Microsoft.Maui.Controls.Handlers.Items
 					_footerHeight = itemHeight;
 				}
 			}
+			else if (ItemsView is StructuredItemsView { ItemsLayout: StaggeredItemsLayout })
+			{
+				if (isHeader)
+				{
+					_headerWidth = size.Width;
+				}
+				else
+				{
+					_footerWidth = size.Width;
+				}
+			}
 		}
 
 		bool IsVerticalItemsLayout()
@@ -371,6 +406,8 @@ namespace Microsoft.Maui.Controls.Handlers.Items
 						{
 							return gridItemsLayout.Orientation == ItemsLayoutOrientation.Vertical;
 						}
+					case StaggeredItemsLayout staggeredItemsLayout:
+						return staggeredItemsLayout.Orientation == ItemsLayoutOrientation.Vertical;
 				}
 			}
 			// Default

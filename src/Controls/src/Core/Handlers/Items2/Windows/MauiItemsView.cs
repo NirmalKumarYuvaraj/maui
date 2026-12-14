@@ -424,6 +424,26 @@ internal partial class MauiItemsView : UI.Xaml.Controls.ItemsView, IEmptyView
 	/// <summary>Gets whether the items are arranged horizontally (along-axis = width) or vertically (along-axis = height).</summary>
 	internal bool IsHorizontalLayout => _isHorizontalLayout;
 
+	/// <summary>
+	/// The MAUI template hosts ScrollViewer rather than ItemsView's PART_ScrollView.
+	/// Realize a distant staggered target through the repeater's anchor contract,
+	/// then let the real ScrollViewer handle alignment, header offsets and RTL.
+	/// </summary>
+	internal void BringItemIntoView(int index, BringIntoViewOptions options)
+	{
+		if (Layout is not MauiStaggeredLayout || ItemsRepeaterControl is not ItemsRepeater repeater)
+		{
+			StartBringItemIntoView(index, options);
+			return;
+		}
+		if (index < 0 || index >= (repeater.ItemsSourceView?.Count ?? 0))
+			return;
+
+		var element = repeater.GetOrCreateElement(index);
+		repeater.UpdateLayout();
+		element.StartBringIntoView(options);
+	}
+
 	/// <summary>Sets the layout orientation and updates the visual tree accordingly.</summary>
 	internal void SetLayoutOrientation(bool isHorizontal)
 	{

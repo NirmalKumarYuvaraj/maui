@@ -204,6 +204,7 @@ namespace Microsoft.Maui.Controls.Handlers.Items
 			}
 
 			ItemsView = newElement;
+			StaggeredItemsLayout.ValidateConfiguration(newElement);
 
 			// Check the control instance: CollectionViewHandler uses ReorderableItemsView as TItemsView.
 			if (newElement is CollectionView && _accessibilityMetadata is null)
@@ -338,6 +339,14 @@ namespace Microsoft.Maui.Controls.Handlers.Items
 
 		public virtual void UpdateAdapter()
 		{
+			StaggeredItemsLayout.ValidateConfiguration(ItemsView);
+			if (ItemsLayout != _getItemsLayout()
+				&& (ItemsLayout is StaggeredItemsLayout || _getItemsLayout() is StaggeredItemsLayout))
+			{
+				// A previously rejected ItemsLayout assignment remains on the virtual view.
+				// Correcting another configuration property must apply that pending layout.
+				UpdateLayoutManager();
+			}
 			var oldItemViewAdapter = ItemsViewAdapter;
 
 			_emptyCollectionObserver.Stop(oldItemViewAdapter);
@@ -367,6 +376,12 @@ namespace Microsoft.Maui.Controls.Handlers.Items
 
 		public virtual void UpdateCanReorderItems()
 		{
+			StaggeredItemsLayout.ValidateConfiguration(ItemsView);
+			if (ItemsLayout != _getItemsLayout()
+				&& (ItemsLayout is StaggeredItemsLayout || _getItemsLayout() is StaggeredItemsLayout))
+			{
+				UpdateAdapter();
+			}
 			var canReorderItems = (ItemsView as ReorderableItemsView)?.CanReorderItems == true;
 
 			if (canReorderItems)
@@ -398,6 +413,7 @@ namespace Microsoft.Maui.Controls.Handlers.Items
 
 		public virtual void UpdateLayoutManager()
 		{
+			StaggeredItemsLayout.ValidateConfiguration(ItemsView);
 			var itemsLayout = _getItemsLayout();
 
 			if (itemsLayout == ItemsLayout)
@@ -405,6 +421,8 @@ namespace Microsoft.Maui.Controls.Handlers.Items
 				return;
 			}
 
+			bool staggeredTransition = ItemsLayout is StaggeredItemsLayout || itemsLayout is StaggeredItemsLayout;
+			var anchor = staggeredTransition ? StaggeredLayoutManager.CaptureAnchor(this) : (-1, 0);
 			_layoutPropertyChangedProxy?.Unsubscribe();
 			ItemsLayout = itemsLayout;
 
@@ -419,6 +437,11 @@ namespace Microsoft.Maui.Controls.Handlers.Items
 
 			UpdateFlowDirection();
 			UpdateItemSpacing();
+			if (staggeredTransition)
+			{
+				GetRecycledViewPool().Clear();
+				StaggeredLayoutManager.RestoreAnchor(this, anchor);
+			}
 		}
 
 		protected virtual RecyclerViewScrollListener<TItemsView, TItemsViewSource> CreateScrollListener() => new(ItemsView, ItemsViewAdapter);
@@ -426,6 +449,7 @@ namespace Microsoft.Maui.Controls.Handlers.Items
 
 		protected virtual void UpdateSnapBehavior()
 		{
+			StaggeredItemsLayout.ValidateConfiguration(ItemsView);
 			_snapManager = GetSnapManager();
 
 			_snapManager.UpdateSnapBehavior(ItemsLayout);
@@ -471,6 +495,7 @@ namespace Microsoft.Maui.Controls.Handlers.Items
 			{
 				return;
 			}
+			StaggeredItemsLayout.ValidateConfiguration(ItemsView);
 
 			// Stop watching the old adapter 
 			var adapter = ItemsViewAdapter ?? GetAdapter();
@@ -538,6 +563,8 @@ namespace Microsoft.Maui.Controls.Handlers.Items
 		{
 			switch (layoutSpecification)
 			{
+				case StaggeredItemsLayout staggeredItemsLayout:
+					return new StaggeredLayoutManager(staggeredItemsLayout);
 				case GridItemsLayout gridItemsLayout:
 					return CreateGridLayout(gridItemsLayout);
 				case LinearItemsLayout listItemsLayout:
@@ -661,6 +688,11 @@ namespace Microsoft.Maui.Controls.Handlers.Items
 
 		protected virtual ItemDecoration CreateSpacingDecoration(IItemsLayout itemsLayout)
 		{
+			if (itemsLayout is StaggeredItemsLayout staggeredItemsLayout)
+			{
+				return new StaggeredSpacingItemDecoration(Context, staggeredItemsLayout);
+			}
+
 			return new SpacingItemDecoration(Context, itemsLayout);
 		}
 
@@ -685,7 +717,22 @@ namespace Microsoft.Maui.Controls.Handlers.Items
 
 		protected virtual void LayoutPropertyChanged(object sender, PropertyChangedEventArgs propertyChanged)
 		{
-			if (propertyChanged.Is(GridItemsLayout.SpanProperty))
+			StaggeredItemsLayout.ValidateConfiguration(ItemsView);
+			if (ItemsLayout is StaggeredItemsLayout staggered
+				&& propertyChanged.IsOneOf(StaggeredItemsLayout.SpanProperty,
+					StaggeredItemsLayout.HorizontalItemSpacingProperty, StaggeredItemsLayout.VerticalItemSpacingProperty))
+			{
+				var anchor = StaggeredLayoutManager.CaptureAnchor(this);
+				if (GetLayoutManager() is StaggeredGridLayoutManager manager)
+				{
+					manager.SpanCount = staggered.Span;
+					manager.InvalidateSpanAssignments();
+				}
+				UpdateItemSpacing();
+				InvalidateItemMeasures();
+				StaggeredLayoutManager.RestoreAnchor(this, anchor);
+			}
+			else if (propertyChanged.Is(GridItemsLayout.SpanProperty))
 			{
 				if (GetLayoutManager() is GridLayoutManager gridLayoutManager)
 				{
@@ -741,6 +788,20 @@ namespace Microsoft.Maui.Controls.Handlers.Items
 			}
 
 			return base.OnInterceptTouchEvent(e);
+		}
+
+		protected override void OnMeasure(int widthMeasureSpec, int heightMeasureSpec)
+		{
+			if (ItemsLayout is StaggeredItemsLayout staggered)
+			{
+				int crossSpec = staggered.Orientation == ItemsLayoutOrientation.Vertical ? widthMeasureSpec : heightMeasureSpec;
+				if (MeasureSpec.GetMode(crossSpec) == MeasureSpecMode.Unspecified)
+				{
+					throw new NotSupportedException("StaggeredItemsLayout requires a finite cross-axis constraint. Constrain the CollectionView width for vertical layouts or height for horizontal layouts.");
+				}
+			}
+
+			base.OnMeasure(widthMeasureSpec, heightMeasureSpec);
 		}
 
 		protected override void OnLayout(bool changed, int l, int t, int r, int b)
@@ -1180,7 +1241,7 @@ namespace Microsoft.Maui.Controls.Handlers.Items
 				ScrollHelper.UndoNextScrollAdjustment();
 			}
 			else if (ItemsView.ItemsUpdatingScrollMode == ItemsUpdatingScrollMode.KeepItemsInView
-				&& itemsInserted && ItemsView is not CarouselView)
+				&& itemsInserted && ItemsView is not CarouselView && ItemsLayout is not StaggeredItemsLayout)
 			{
 				if (GetLayoutManager().ItemCount > 0)
 				{

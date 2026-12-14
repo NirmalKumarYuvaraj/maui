@@ -104,6 +104,7 @@ namespace Microsoft.Maui.Controls.Handlers.Items
 
 		protected override void UpdateItemsLayout()
 		{
+			StaggeredItemsLayout.ValidateConfiguration(VirtualView, legacyHandler: true);
 			var layoutChanged = UpdateItemsLayoutSubscription();
 
 			if (layoutChanged && ListViewBase is FormsGridView gridView && Layout is GridItemsLayout gridLayout)
@@ -116,6 +117,7 @@ namespace Microsoft.Maui.Controls.Handlers.Items
 
 		protected override ListViewBase SelectListViewBase()
 		{
+			StaggeredItemsLayout.ValidateConfiguration(VirtualView, legacyHandler: true);
 			_listViewItemStyle = GetDefaultStyle(ListViewItemStyleKey);
 			_gridViewItemStyle = GetDefaultStyle(GridViewItemStyleKey);
 
