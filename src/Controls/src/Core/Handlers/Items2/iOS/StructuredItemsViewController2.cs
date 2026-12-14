@@ -189,7 +189,7 @@ namespace Microsoft.Maui.Controls.Handlers.Items2
 
 		string DetermineViewReuseId(DataTemplate template, object item)
 		{
-			if (ItemsViewLayout is StaggeredItemsViewLayout2 && template is null && item is not View)
+			if (ItemsViewLayout is StaggeredItemsViewLayout2 && template is null && item is not Microsoft.Maui.Controls.View)
 				return StaggeredDefaultCell2.ReuseId;
 
 			if (template == null)

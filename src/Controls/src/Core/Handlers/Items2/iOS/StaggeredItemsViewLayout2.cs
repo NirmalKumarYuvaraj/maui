@@ -1,6 +1,7 @@
 #nullable disable
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using CoreGraphics;
 using Foundation;
 using UIKit;
@@ -17,6 +18,7 @@ namespace Microsoft.Maui.Controls.Handlers.Items2
 		readonly bool _hasHeader;
 		readonly bool _hasFooter;
 		readonly List<Entry> _items = new();
+		[UnconditionalSuppressMessage("Memory", "MEM0002", Justification = "The lanes contain only managed lists of integer indices and cannot form a native retain cycle.")]
 		readonly List<int>[] _lanes;
 		double _crossExtent;
 		double _laneExtent;
