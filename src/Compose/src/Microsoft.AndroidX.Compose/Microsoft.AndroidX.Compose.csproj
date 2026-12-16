@@ -1,0 +1,125 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <ComposeProject>true</ComposeProject>
+    <TargetFrameworks>net$(_MauiDotNetVersion)-android$(AndroidTargetFrameworkVersion);net$(_MauiDotNetVersion)-android</TargetFrameworks>
+    <SupportedOSPlatformVersion>24</SupportedOSPlatformVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsAotCompatible>true</IsAotCompatible>
+    <ILLinkTreatWarningsAsErrors>true</ILLinkTreatWarningsAsErrors>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <RootNamespace>AndroidX.Compose</RootNamespace>
+    <InterceptorsPreviewNamespaces>$(InterceptorsPreviewNamespaces);Microsoft.AndroidX.Compose.Generated</InterceptorsPreviewNamespaces>
+    <!--
+      RS0026: "Do not add multiple overloads with optional parameters."
+      Triggers on our [CallerLineNumber]/[CallerFilePath]-bearing
+      overloads (Compose.Remember, Compose.RememberSaveable,
+      Compose.ProduceState). The new overloads add a REQUIRED key
+      parameter ahead of the optional caller-info ones — so callers
+      can never get into the "which overload did I want?" situation
+      the analyzer warns about. The BCL freely does this for the
+      same caller-info pattern; suppress here for the same reason.
+
+      RS0027: companion warning for the same scenario.
+    -->
+    <NoWarn>$(NoWarn);RS0026;RS0027</NoWarn>
+    <NoWarn>$(NoWarn);CS1573;CS1574;CS1591;CA1815</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Microsoft.AndroidX.Compose.SourceGenerators\Microsoft.AndroidX.Compose.SourceGenerators.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false" />
+    <None Include="..\Microsoft.AndroidX.Compose.SourceGenerators\bin\$(Configuration)\netstandard2.0\Microsoft.AndroidX.Compose.SourceGenerators.dll"
+          Pack="true"
+          PackagePath="analyzers\dotnet\cs"
+          Visible="false" />
+    <None Include="buildTransitive\Microsoft.AndroidX.Compose.props"
+          Pack="true"
+          PackagePath="buildTransitive"
+          Visible="false" />
+    <None Include="buildTransitive\Microsoft.AndroidX.Compose.targets"
+          Pack="true"
+          PackagePath="buildTransitive"
+          Visible="false" />
+    <None Update="Microsoft.AndroidX.Compose.pro"
+          Pack="true"
+          PackagePath="buildTransitive"
+          Visible="false" />
+    <None Include="profiles\Microsoft.AndroidX.Compose.baseline-prof.txt"
+          Pack="true"
+          PackagePath="buildTransitive"
+          Visible="false" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" PrivateAssets="All" />
+    <AdditionalFiles Include="PublicAPI.Shipped.txt" />
+    <AdditionalFiles Include="PublicAPI.Unshipped.txt" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Xamarin.AndroidX.Activity" />
+    <PackageReference Include="Xamarin.AndroidX.Activity.Compose" />
+    <PackageReference Include="Xamarin.AndroidX.Core" />
+    <PackageReference Include="Xamarin.AndroidX.Core.Core.Ktx" />
+    <PackageReference Include="Xamarin.AndroidX.Lifecycle.Runtime.Compose" />
+    <PackageReference Include="Xamarin.AndroidX.Lifecycle.Runtime.Compose.Android" />
+    <PackageReference Include="Xamarin.AndroidX.Compose.Animation" />
+    <PackageReference Include="Xamarin.AndroidX.Compose.Animation.Android" />
+    <PackageReference Include="Xamarin.AndroidX.Compose.Animation.Core" />
+    <PackageReference Include="Xamarin.AndroidX.Compose.Animation.Core.Android" />
+    <PackageReference Include="Xamarin.AndroidX.Compose.Runtime" />
+    <PackageReference Include="Xamarin.AndroidX.Compose.Runtime.Android" />
+    <PackageReference Include="Xamarin.AndroidX.Compose.Runtime.Saveable" />
+    <PackageReference Include="Xamarin.AndroidX.Compose.Runtime.Saveable.Android" />
+    <PackageReference Include="Xamarin.AndroidX.Compose.UI" />
+    <PackageReference Include="Xamarin.AndroidX.Compose.UI.Android" />
+    <PackageReference Include="Xamarin.AndroidX.Compose.UI.Graphics" />
+    <PackageReference Include="Xamarin.AndroidX.Compose.UI.Graphics.Android" />
+    <PackageReference Include="Xamarin.AndroidX.Compose.UI.Text" />
+    <PackageReference Include="Xamarin.AndroidX.Compose.UI.Text.Android" />
+    <PackageReference Include="Xamarin.AndroidX.Compose.UI.Unit" />
+    <PackageReference Include="Xamarin.AndroidX.Compose.UI.Unit.Android" />
+    <PackageReference Include="Xamarin.AndroidX.Compose.Foundation" />
+    <PackageReference Include="Xamarin.AndroidX.Compose.Foundation.Android" />
+    <PackageReference Include="Xamarin.AndroidX.Compose.Foundation.Layout" />
+    <PackageReference Include="Xamarin.AndroidX.Compose.Foundation.Layout.Android" />
+    <PackageReference Include="Xamarin.AndroidX.Compose.Material3" />
+    <PackageReference Include="Xamarin.AndroidX.Compose.Material3Android" />
+    <PackageReference Include="Xamarin.AndroidX.Compose.Material3.Adaptive" />
+    <PackageReference Include="Xamarin.AndroidX.Compose.Material3.AdaptiveAndroid" />
+    <PackageReference Include="Xamarin.AndroidX.Compose.Material3.Adaptive.Layout" />
+    <PackageReference Include="Xamarin.AndroidX.Compose.Material3.Adaptive.LayoutAndroid" />
+    <PackageReference Include="Xamarin.AndroidX.Compose.Material3.Adaptive.Navigation" />
+    <PackageReference Include="Xamarin.AndroidX.Compose.Material3.Adaptive.NavigationAndroid" />
+    <PackageReference Include="Xamarin.AndroidX.Compose.Material3.Adaptive.NavigationSuite" />
+    <PackageReference Include="Xamarin.AndroidX.Compose.Material3.Adaptive.NavigationSuiteAndroid" />
+    <PackageReference Include="Xamarin.AndroidX.Compose.Material.Icons.Core" />
+    <PackageReference Include="Xamarin.AndroidX.Compose.Material.Icons.Core.Android" />
+    <PackageReference Include="Xamarin.AndroidX.Navigation.Common" />
+    <PackageReference Include="Xamarin.AndroidX.Navigation.Runtime" />
+    <PackageReference Include="Xamarin.AndroidX.Navigation.Compose" />
+    <PackageReference Include="Xamarin.AndroidX.Navigation.Compose.Android" />
+    <PackageReference Include="Xamarin.AndroidX.Window" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProguardConfiguration Include="Microsoft.AndroidX.Compose.pro" />
+    <AndroidJavaSource Include="Java\PointerInputEventHandlerImpl.java">
+      <Bind>false</Bind>
+    </AndroidJavaSource>
+    <AndroidJavaSource Include="Java\MeasurePolicyFactory.java">
+      <Bind>false</Bind>
+    </AndroidJavaSource>
+    <AndroidJavaSource Include="Java\SharedStateLifetime.java">
+      <Bind>false</Bind>
+    </AndroidJavaSource>
+  </ItemGroup>
+  <Target Name="_ExcludeTransitiveGraphicsPathNativeLibraryFromAar"
+          AfterTargets="_CategorizeAndroidLibraries"
+          BeforeTargets="_CreateAarCache">
+    <!-- The NuGet dependency supplies this native library to applications.
+         https://github.com/dotnet/android-libraries/issues/1503 -->
+    <ItemGroup>
+      <EmbeddedNativeLibrary Remove="@(EmbeddedNativeLibrary)"
+                             Condition="'%(Filename)%(Extension)' == 'libandroidx.graphics.path.so'" />
+    </ItemGroup>
+  </Target>
+</Project>

@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <ComposeProject>true</ComposeProject>
+    <TargetFrameworks>net$(_MauiDotNetVersion)-android$(AndroidTargetFrameworkVersion);net$(_MauiDotNetVersion)-android</TargetFrameworks>
+    <SupportedOSPlatformVersion>24</SupportedOSPlatformVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsAotCompatible>true</IsAotCompatible>
+    <ILLinkTreatWarningsAsErrors>true</ILLinkTreatWarningsAsErrors>
+    <RootNamespace>Microsoft.AndroidX.Compose.Maui</RootNamespace>
+    <NoWarn>$(NoWarn);CS1573;CS1574;CS1591</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Microsoft.AndroidX.Compose\Microsoft.AndroidX.Compose.csproj" />
+    <ProjectReference Include="..\..\..\Controls\src\Core\Controls.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Xamarin.AndroidX.Lifecycle.LiveData" />
+    <PackageReference Include="Xamarin.AndroidX.Lifecycle.LiveData.Core.Ktx" />
+    <PackageReference Include="Xamarin.AndroidX.Navigation.Fragment" />
+    <PackageReference Include="Xamarin.AndroidX.Navigation.UI" />
+    <PackageReference Include="Xamarin.AndroidX.Fragment.Ktx" />
+    <PackageReference Include="Xamarin.AndroidX.Emoji2.ViewsHelper" />
+    <PackageReference Include="Xamarin.Google.Android.Material" />
+    <!--
+      For AndroidX.Core.Graphics.Drawable.DrawableKt.ToBitmap(...), used by
+      ImageHandler to wrap the Drawable produced by MAUI's
+      IImageSourceService<TSource> pipeline as a Compose BitmapPainter.
+      Includes a zero-copy fast path for BitmapDrawable.
+    -->
+    <PackageReference Include="Xamarin.AndroidX.Core.Core.Ktx" />
+  </ItemGroup>
+</Project>

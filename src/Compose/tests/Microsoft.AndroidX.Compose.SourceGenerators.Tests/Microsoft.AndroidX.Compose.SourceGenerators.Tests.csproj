@@ -1,0 +1,51 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <ComposeProject>true</ComposeProject>
+    <OutputType>Exe</OutputType>
+    <UseMicrosoftTestingPlatformRunner>true</UseMicrosoftTestingPlatformRunner>
+    <TargetFramework>net$(_MauiDotNetVersion)</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>Microsoft.AndroidX.Compose.SourceGenerators.Tests</RootNamespace>
+    <NoWarn>$(NoWarn);CA1307;xUnit1051</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit.v3.mtp-v2" Version="$(XunitPackageVersion)" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Microsoft.AndroidX.Compose.SourceGenerators\Microsoft.AndroidX.Compose.SourceGenerators.csproj" />
+    <ProjectReference Include="..\..\..\Controls\src\Core\Controls.Core.csproj" />
+    <Compile Include="..\..\src\Microsoft.AndroidX.Compose\ChangedBits.cs" Link="Runtime\ChangedBits.cs" />
+    <Compile Include="..\..\src\Microsoft.AndroidX.Compose\CompositionOccurrencePool.cs" Link="Runtime\CompositionOccurrencePool.cs" />
+    <Compile Include="..\..\src\Microsoft.AndroidX.Compose\CompositionOccurrenceRegistry.cs" Link="Runtime\CompositionOccurrenceRegistry.cs" />
+    <Compile Include="..\..\src\Microsoft.AndroidX.Compose.Maui\Handlers\CollectionViewportObserver.cs" Link="Maui\CollectionViewportObserver.cs" />
+    <Compile Include="..\..\src\Microsoft.AndroidX.Compose.Maui\Handlers\CollectionViewportContext.cs" Link="Maui\CollectionViewportContext.cs" />
+    <Compile Include="..\..\src\Microsoft.AndroidX.Compose.Maui\Handlers\LazyListScrollSnapshot.cs" Link="Maui\LazyListScrollSnapshot.cs" />
+    <Compile Include="..\..\src\Microsoft.AndroidX.Compose.Maui\Handlers\LazyListVisibleItemSnapshot.cs" Link="Maui\LazyListVisibleItemSnapshot.cs" />
+    <Compile Include="..\..\src\Microsoft.AndroidX.Compose.Maui\Handlers\SwipePanelPlacement.cs" Link="Maui\SwipePanelPlacement.cs" />
+    <Compile Include="..\..\src\Microsoft.AndroidX.Compose.Maui\Handlers\ReferenceItemCache.cs" Link="Maui\ReferenceItemCache.cs" />
+    <Compile Include="..\..\src\Microsoft.AndroidX.Compose.Maui\Handlers\ReferenceOccurrenceKeys.cs" Link="Maui\ReferenceOccurrenceKeys.cs" />
+    <Compile Include="..\..\src\Microsoft.AndroidX.Compose.Maui\Handlers\SwipeThresholdPolicy.cs" Link="Maui\SwipeThresholdPolicy.cs" />
+    <Compile Include="..\..\src\Microsoft.AndroidX.Compose.Maui\Handlers\SwipeInvocationPolicy.cs" Link="Maui\SwipeInvocationPolicy.cs" />
+    <Compile Include="..\..\src\Microsoft.AndroidX.Compose.Maui\Handlers\SwipeExtentReconciliation.cs" Link="Maui\SwipeExtentReconciliation.cs" />
+    <Compile Include="..\..\src\Microsoft.AndroidX.Compose.Maui\Handlers\SwipeDragLifecycle.cs" Link="Maui\SwipeDragLifecycle.cs" />
+    <Compile Include="..\..\src\Microsoft.AndroidX.Compose.Maui\Handlers\ViewportObserverBinding.cs" Link="Maui\ViewportObserverBinding.cs" />
+    <Compile Include="..\..\src\Microsoft.AndroidX.Compose.Maui\Handlers\SwipeContentDismissal.cs" Link="Maui\SwipeContentDismissal.cs" />
+    <Compile Include="..\..\src\Microsoft.AndroidX.Compose.Maui\Handlers\SwipePanelSizing.cs" Link="Maui\SwipePanelSizing.cs" />
+    <Compile Include="..\..\src\Microsoft.AndroidX.Compose.Maui\Handlers\SwipePanelOrder.cs" Link="Maui\SwipePanelOrder.cs" />
+    <None Include="..\..\src\Microsoft.AndroidX.Compose\FlowOverflowScope.cs" Link="SourceFiles\Microsoft.AndroidX.Compose\FlowOverflowScope.cs" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\src\Microsoft.AndroidX.Compose\FlowOverflowContent.cs" Link="SourceFiles\Microsoft.AndroidX.Compose\FlowOverflowContent.cs" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\src\Microsoft.AndroidX.Compose\RenderContext.cs" Link="SourceFiles\Microsoft.AndroidX.Compose\RenderContext.cs" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\src\Microsoft.AndroidX.Compose\ScopeKind.cs" Link="SourceFiles\Microsoft.AndroidX.Compose\ScopeKind.cs" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\src\Microsoft.AndroidX.Compose\ComposableContext.cs" Link="SourceFiles\Microsoft.AndroidX.Compose\ComposableContext.cs" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\src\Microsoft.AndroidX.Compose\ComposableContextScope.cs" Link="SourceFiles\Microsoft.AndroidX.Compose\ComposableContextScope.cs" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\src\Microsoft.AndroidX.Compose\ComposableContentNode.cs" Link="SourceFiles\Microsoft.AndroidX.Compose\ComposableContentNode.cs" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\src\Microsoft.AndroidX.Compose\FlowOverflowNative.cs" Link="SourceFiles\Microsoft.AndroidX.Compose\FlowOverflowNative.cs" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

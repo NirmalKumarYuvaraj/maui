@@ -348,6 +348,11 @@
         Update="Microsoft.CodeAnalysis.PublicApiAnalyzers"
         Version="$(MicrosoftCodeAnalysisPublicApiAnalyzersVersion)"
     />
+    <PackageReference Update="Microsoft.CodeAnalysis.CSharp" Version="$(MicrosoftCodeAnalysisPublicApiAnalyzersVersion)" Condition="'$(ComposeProject)' == 'true'" />
+    <PackageReference Update="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="$(MicrosoftCodeAnalysisPublicApiAnalyzersVersion)" Condition="'$(ComposeProject)' == 'true'" />
+    <PackageReference Update="Microsoft.CodeAnalysis.Analyzers" Version="3.11.0" Condition="'$(ComposeProject)' == 'true'" />
+    <PackageReference Update="Microsoft.NET.Test.Sdk" Version="17.11.1" Condition="'$(ComposeProject)' == 'true'" />
+    <PackageReference Update="MSTest" Version="4.4.1" Condition="'$(ComposeProject)' == 'true'" />
     <PackageReference
         Update="Mono.ApiTools.MSBuildTasks"
         Version="$(MonoApiToolsMSBuildTasksPackageVersion)"
