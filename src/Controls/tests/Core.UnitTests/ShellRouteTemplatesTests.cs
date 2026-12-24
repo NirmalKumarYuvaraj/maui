@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Threading.Tasks;
 using Xunit;
 
@@ -185,6 +186,19 @@ namespace Microsoft.Maui.Controls.Core.UnitTests
 			var page = shell.Navigation.NavigationStack[shell.Navigation.NavigationStack.Count - 1] as ProductPage;
 			Assert.NotNull(page);
 			Assert.Equal("hello world", page.Sku);
+		}
+
+		[Fact]
+		public async Task UrlEncodedPathParameter_PreservesLiteralPlus()
+		{
+			Routing.RegisterRoute("product/{sku}", typeof(ProductPage));
+			var shell = new Shell();
+			shell.Items.Add(CreateShellItem(shellSectionRoute: "main", shellContentRoute: "products"));
+
+			await shell.GoToAsync("//main/products/product/seed%2Btomato");
+
+			var page = Assert.IsType<ProductPage>(shell.Navigation.NavigationStack[^1]);
+			Assert.Equal("seed+tomato", page.Sku);
 		}
 
 		[Fact]
@@ -589,6 +603,15 @@ namespace Microsoft.Maui.Controls.Core.UnitTests
 		}
 
 		[Fact]
+		public void Parse_DefaultValueCanContainColon()
+		{
+			var template = RouteTemplate.Parse("product/{sku=urn:part}", out var error);
+
+			Assert.Null(error);
+			Assert.Equal("urn:part", template.Segments[1].DefaultValue);
+		}
+
+		[Fact]
 		public void Parse_ConstraintAndDefault()
 		{
 			var t = RouteTemplate.Parse("page/{num:int=1}", out var error);
@@ -643,6 +666,24 @@ namespace Microsoft.Maui.Controls.Core.UnitTests
 			Assert.True(RouteTemplate.SatisfiesConstraint("int", "-7"));
 			Assert.False(RouteTemplate.SatisfiesConstraint("int", "abc"));
 			Assert.False(RouteTemplate.SatisfiesConstraint("int", "3.14"));
+		}
+
+		[Fact]
+		public void SatisfiesConstraint_IntAcceptsAsciiMinusAcrossCultures()
+		{
+			var previousCulture = CultureInfo.CurrentCulture;
+			try
+			{
+				CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+				Assert.True(RouteTemplate.SatisfiesConstraint("int", "-7"));
+
+				CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("fa-IR");
+				Assert.True(RouteTemplate.SatisfiesConstraint("int", "-7"));
+			}
+			finally
+			{
+				CultureInfo.CurrentCulture = previousCulture;
+			}
 		}
 
 		[Fact]
